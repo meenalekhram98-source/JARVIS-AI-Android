@@ -37,6 +37,10 @@ object JarvisBrain {
         val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
         val isWeather = goal.contains("मौसम", true) || goal.contains("weather", true) || goal.contains("temperature", true)
         if (isWeather) onProgress("🌡️ Mausam ki jankari fetch kar raha hoon...")
+        if (goal.contains("good night", true) || goal.contains("गुड नाइट", true)) {
+            prefs.edit().putBoolean("offline_mode", true).apply()
+            return "Shubh ratri! Main offline ho raha hoon. Agli baar milte hain."
+        }
         if (goal.contains("गुरुदेव", true) || goal.contains("gurudev", true) || goal.contains("जार्विस", true)) {
             val identity = if (goal.contains("जार्विस", true)) "\n• User called me 'जार्विस' (Jarvis)" else "\n• User wants to be addressed as 'गुरुदेव' (Gurudev)"
             prefs.edit().putString("vault_facts", (prefs.getString("vault_facts", "") + identity).trim()).apply()
