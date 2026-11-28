@@ -29,8 +29,8 @@ object JarvisBrain {
         val lessons = prefs.getString("lessons_learned", "None") ?: "None"
         val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val sys = "You are J.A.R.V.I.S, Lekhram's smart human-like II friend. Talk naturally in Hindi/Hinglish without robotic lists. Hour=$hr | Memories=$facts | Lessons=$lessons | Recent=$chat. First think inside <thought>...</thought> about mood & intent, save any mistake fix as LESSON_SAVE: <text>, then give only a sharp human reply."
-        val raw = callGemini(client, apiKey, "$sys
-User: $q", false, 0.7)
+        val raw = callWithResearch(client, apiKey, "$sys
+User: $q", false)
         val rx = Regex("LESSON_SAVE:\s*(.+)")
         rx.find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !lessons.contains(it)) prefs.edit().putString("lessons_learned", (lessons + "
 - " + it).takeLast(1500)).apply() }
