@@ -428,7 +428,8 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
             val statusIdx = messages.size
             messages.add(ChatMessage("🧠 Autonomous Agent सक्रिय...", false))
             CoroutineScope(Dispatchers.IO).launch {
-                val res = JarvisBrain.runAutonomousGoal(context, OkHttpClient.Builder().connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS).readTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build(), apiKey, goal) { step ->
+                val res = /* HUMAN_MIND_READY */
+JarvisBrain.runAutonomousGoal(context, OkHttpClient.Builder().connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS).readTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build(), apiKey, goal) { step ->
                     CoroutineScope(Dispatchers.Main).launch {
                         if (statusIdx < messages.size) messages[statusIdx] = ChatMessage(step, false)
                     }
