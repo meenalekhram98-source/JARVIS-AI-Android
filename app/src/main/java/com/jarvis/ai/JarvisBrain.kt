@@ -5,8 +5,18 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.*
+import android.telephony.SmsManager
 
 object JarvisBrain {
+    fun handleIncomingCall(context: Context, number: String) {
+        val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("busy_mode", false)) {
+            SmsManager.getDefault().sendTextMessage(number, null, "Main abhi busy hoon, JARVIS aapka message note kar raha hai", null, null)
+            val logs = prefs.getString("call_logs", "") ?: ""
+            prefs.edit().putString("call_logs", "$logs\n$number at ${System.currentTimeMillis()}").apply()
+        }
+    }
+
     fun callWithResearch(client: OkHttpClient, key: String, prompt: String, useSearch: Boolean = true): String {
         val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
