@@ -35,13 +35,16 @@ object JarvisBrain {
     }
     fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
         val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
+        val isWeather = goal.contains("मौसम", true) || goal.contains("weather", true) || goal.contains("temperature", true)
+        if (isWeather) onProgress("🌡️ Mausam ki jankari fetch kar raha hoon...")
         if (goal.contains("गुरुदेव", true) || goal.contains("gurudev", true) || goal.contains("जार्विस", true)) {
             val identity = if (goal.contains("जार्विस", true)) "\n• User called me 'जार्विस' (Jarvis)" else "\n• User wants to be addressed as 'गुरुदेव' (Gurudev)"
             prefs.edit().putString("vault_facts", (prefs.getString("vault_facts", "") + identity).trim()).apply()
         }
         val mem = prefs.getString("vault_facts", "") ?: ""
         onProgress("🧠 Step 1/3: Goal ka blueprint aur live research kar raha hoon...")
-        val plan = callWithResearch(client, key, "User Memory:\n$mem\n\nGoal: $goal\n\nLive research karke is goal ke 3 concrete execution steps aur key facts nikalo.", true)
+        val weatherContext = if (isWeather) "Current weather, temperature, and forecast details nikalna zaroori hai." else ""
+        val plan = callWithResearch(client, key, "User Memory:\n$mem\n\nGoal: $goal\n$weatherContext\n\nLive research karke is goal ke 3 concrete execution steps aur key facts nikalo.", true)
         onProgress("⚙️ Step 2/3: Deep execution aur code/solution taiyar kar raha hoon...")
         val draft = callWithResearch(client, key, "Goal: $goal\nBlueprint & Research:\n$plan\n\nAb iska complete, actionable, high-precision solution ya code taiyar karo.", true)
         onProgress("🔍 Step 3/3: Self-critique aur final polish kar raha hoon...")
