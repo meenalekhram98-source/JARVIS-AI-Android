@@ -975,7 +975,7 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
             } catch (_: Exception) { emptyList() }
             for (m in (listOf(customModel) + discovered + listOf("gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest")).filter { it.isNotBlank() && !it.contains("/") }.distinct()) {
             try {
-                val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).put("generationConfig", JSONObject().put("temperature", 0.15).put("maxOutputTokens", 8192))
+                val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).put("generationConfig", JSONObject().put("temperature", 0.15).put("maxOutputTokens", 16384).put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
                 val r = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k").post(b.toString().toRequestBody("application/json".toMediaType())).build()
                 client.newCall(r).execute().use { res ->
                     val s = res.body?.string() ?: ""
