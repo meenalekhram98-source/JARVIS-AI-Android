@@ -35,8 +35,9 @@ object JarvisBrain {
     }
     fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
         val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
-        if (goal.contains("गुरुदेव", true) || goal.contains("gurudev", true)) {
-            prefs.edit().putString("vault_facts", (prefs.getString("vault_facts", "") + "\n• User wants to be addressed as 'गुरुदेव' (Gurudev)").trim()).apply()
+        if (goal.contains("गुरुदेव", true) || goal.contains("gurudev", true) || goal.contains("जार्विस", true)) {
+            val identity = if (goal.contains("जार्विस", true)) "\n• User called me 'जार्विस' (Jarvis)" else "\n• User wants to be addressed as 'गुरुदेव' (Gurudev)"
+            prefs.edit().putString("vault_facts", (prefs.getString("vault_facts", "") + identity).trim()).apply()
         }
         val mem = prefs.getString("vault_facts", "") ?: ""
         onProgress("🧠 Step 1/3: Goal ka blueprint aur live research kar raha hoon...")
