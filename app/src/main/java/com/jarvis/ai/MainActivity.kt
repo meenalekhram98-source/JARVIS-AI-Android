@@ -1,4 +1,5 @@
 package com.jarvis.ai
+import kotlinx.coroutines.*
 
 import android.Manifest
 import android.app.DownloadManager
@@ -403,13 +404,13 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
             messages.add(ChatMessage(query, true))
             val statusIdx = messages.size
             messages.add(ChatMessage("🧠 Autonomous Agent सक्रिय...", false))
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                val res = JarvisBrain.runAutonomousGoal(context, client, apiKey, goal) { step ->
-                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            CoroutineScope(Dispatchers.IO).launch {
+                val res = JarvisBrain.runAutonomousGoal(context, OkHttpClient.Builder().connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS).readTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build(), apiKey, goal) { step ->
+                    CoroutineScope(Dispatchers.Main).launch {
                         if (statusIdx < messages.size) messages[statusIdx] = ChatMessage(step, false)
                     }
                 }
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                CoroutineScope(Dispatchers.Main).launch {
                     if (statusIdx < messages.size) messages[statusIdx] = ChatMessage(res, false)
                 }
             }
