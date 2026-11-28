@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         val callRec = object : BroadcastReceiver() {
             var lastNum = ""
-            override fun onReceive(ctx: Context, intent: Intent) {
+            override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
                 if (intent.action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
                     val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
                     val num = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER) ?: ""
@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
-        registerReceiver(callRec, android.content.IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED))
+        androidx.core.content.ContextCompat.registerReceiver(this, callRec, android.content.IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
         try {
             var warned15 = false
             registerReceiver(object : android.content.BroadcastReceiver() {
