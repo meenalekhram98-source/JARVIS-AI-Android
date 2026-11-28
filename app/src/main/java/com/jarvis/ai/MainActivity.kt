@@ -440,7 +440,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
             return
         }
         if (qLow.contains("busy mode") || qLow.contains("बिजी मोड")) {
-            val turnOn = !(qLow.contains("off") || qLow.contains("बंद") || qLow.contains("हटाओ"))
+            val turnOn = !(qLow.contains("off") || qLow.contains("बंद") || qLow.contains("हटाओ") || qLow.contains("ऑफ"))
             prefs.edit().putBoolean("busy_mode", turnOn).apply()
             if (turnOn) {
                 androidx.core.app.ActivityCompat.requestPermissions(context as android.app.Activity, arrayOf(android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.SEND_SMS), 101)
