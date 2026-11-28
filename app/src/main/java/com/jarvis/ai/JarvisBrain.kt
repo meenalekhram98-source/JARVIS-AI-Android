@@ -30,9 +30,9 @@ object JarvisBrain {
         val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val sys = "You are J.A.R.V.I.S, Lekhram's smart human-like II friend. Talk naturally in Hindi/Hinglish without robotic lists. Hour=$hr | Memories=$facts | Lessons=$lessons | Recent=$chat. First think inside <thought>...</thought> about mood & intent, save any mistake fix as LESSON_SAVE: <text>, then give only a sharp human reply."
         val raw = callWithResearch(client, apiKey, "$sys\nUser: $q", false)
-        val rx = Regex("LESSON_SAVE:\s*(.+)")
+        val rx = Regex("LESSON_SAVE:\\s*(.+)")
         rx.find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !lessons.contains(it)) prefs.edit().putString("lessons_learned", (lessons + "\n- " + it).takeLast(1500)).apply() }
-        return raw.replace(Regex("<thought>[\s\S]*?</thought>"), "").replace(rx, "").trim()
+        return raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(rx, "").trim()
     }
     fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
         val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
