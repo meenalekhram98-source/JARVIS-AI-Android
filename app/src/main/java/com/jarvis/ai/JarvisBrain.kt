@@ -23,42 +23,26 @@ object JarvisBrain {
         }
         return lastErr
     }
-        fun thinkLikeHuman(context: Context, client: OkHttpClient, apiKey: String, userQuery: String, recentChat: String = ""): String {
-        val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
-        val facts = prefs.getString("vault_facts", "कोई पुरानी याद नहीं") ?: ""
-        val lessons = prefs.getString("lessons_learned", "अभी कोई पिछली गलती दर्ज नहीं") ?: ""
+        fun thinkLikeHuman(context: android.content.Context, client: OkHttpClient, apiKey: String, userQuery: String, recentChat: String = ""): String {
+        val prefs = context.getSharedPreferences("jarvis_vault", android.content.Context.MODE_PRIVATE)
+        val facts = prefs.getString("vault_facts", "None") ?: "None"
+        val lessons = prefs.getString("lessons_learned", "None") ?: "None"
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val timeNote = when {
-            hour in 0..4 -> "आधी रात का समय है (${hour} बजे), यूज़र शायद थका हुआ है या देर रात काम कर रहा है—सीधा, छोटा और मददगार जवाब दो।"
-            hour in 5..11 -> "सुबह का समय है—ताज़गी और स्पष्टता से बात करो।"
-            hour in 12..17 -> "दोपहर का समय है—प्रैक्टिकल और तेज़ रहो।"
-            else -> "रात का समय है—शांत और समझदारी से बात करो।"
+            hour in 0..4 -> "Late night ($hour:00). User may be tired; keep replies concise, direct, and helpful."
+            hour in 5..11 -> "Morning ($hour:00). Be fresh and clear."
+            hour in 12..17 -> "Afternoon ($hour:00). Be practical and sharp."
+            else -> "Night ($hour:00). Be calm and thoughtful."
         }
-        val sysPrompt = """तुम J.A.R.V.I.S हो—लेखराम (Lekhram) के सबसे करीबी, समझदार और इंसानों की तरह सोचने वाले AI साथी।
-तुम्हें कभी भी "As an AI", "मेरे पास सीधा दृश्य नहीं है", या रोबोटिक बुलेट-पॉइंट लेक्चर नहीं देना है। एक सच्चे दोस्त और तेज दिमाग इंसान की तरह प्राकृतिक हिंदी/हिंग्लिश में बात करो।
-
-वर्तमान स्थिति (Theory of Mind):
-- समय का अहसास: $timeNote
-- लेखराम के बारे में यादें: $facts
-- तुम्हारे पिछले अनुभव और गलतियों से सीखे सबक (Self-Reflection): $lessons
-- हाल की बातचीत: $recentChat
-
-सोचने का तरीका (अनिवार्य):
-1. पहले <thought>...</thought> टैग के अंदर चुपचाप सोचो: लेखराम असल में क्या चाहते हैं? उनका मूड या थकान कैसी है? क्या उनके आइडिया में कोई कमी है जिसे प्यार से सुधारना चाहिए?
-2. अगर इस बातचीत से कोई नया सबक या गलती का सुधार मिले, तो जवाब के अंत में नई लाइन पर लिखो: LESSON_SAVE: <एक लाइन का सबक>
-3. <thought> बंद करने के बाद ही लेखराम को अपना असली, छोटा, सीधा और इंसानी जवाब दो।"""
-
-        val raw = callGemini(client, apiKey, "$sysPrompt\n\nलेखराम का मैसेज: $userQuery", false, 0.7)
+        val sysPrompt = "You are J.A.R.V.I.S, Lekhram's smart, human-like AI companion. Never say 'As an AI' or give robotic bullet lectures. Talk naturally in Hindi/Hinglish like a sharp, caring friend.\nContext (Theory of Mind): $timeNote | Memories: $facts | Past Lessons (Self-Reflection): $lessons | Recent Chat: $recentChat\nRules: 1) First think silently inside <thought>...</thought> about Lekhram's real intent, mood, and any flaw in his plan. 2) If you learn a new lesson or mistake fix, end with: LESSON_SAVE: <short lesson>. 3) After </thought>, give only your natural human reply."
+        val raw = callGemini(client, apiKey, "$sysPrompt\n\nUser: $userQuery", false, 0.7)
         val lessonRegex = Regex("LESSON_SAVE:\\s*(.+)")
         lessonRegex.find(raw)?.groupValues?.get(1)?.trim()?.let { newLesson ->
             if (newLesson.isNotBlank() && !lessons.contains(newLesson)) {
-                val updated = (lessons + "\n• " + newLesson).takeLast(1500)
-                prefs.edit().putString("lessons_learned", updated).apply()
+                prefs.edit().putString("lessons_learned", (lessons + "\n- " + newLesson).takeLast(1500)).apply()
             }
         }
-        return raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "")
-            .replace(lessonRegex, "")
-            .trim()
+        return raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(lessonRegex, "").trim()
     }
 
     fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
