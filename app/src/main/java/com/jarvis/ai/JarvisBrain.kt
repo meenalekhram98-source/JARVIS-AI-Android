@@ -23,28 +23,19 @@ object JarvisBrain {
         }
         return lastErr
     }
-        fun thinkLikeHuman(context: android.content.Context, client: OkHttpClient, apiKey: String, userQuery: String, recentChat: String = ""): String {
-        val prefs = context.getSharedPreferences("jarvis_vault", android.content.Context.MODE_PRIVATE)
+        fun thinkLikeHuman(ctx: android.content.Context, client: OkHttpClient, apiKey: String, q: String, chat: String = ""): String {
+        val prefs = ctx.getSharedPreferences("Jarvis_vault", android.content.Context.MODE_PRIVATE)
         val facts = prefs.getString("vault_facts", "None") ?: "None"
         val lessons = prefs.getString("lessons_learned", "None") ?: "None"
-        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        val timeNote = when {
-            hour in 0..4 -> "Late night ($hour:00). User may be tired; keep replies concise, direct, and helpful."
-            hour in 5..11 -> "Morning ($hour:00). Be fresh and clear."
-            hour in 12..17 -> "Afternoon ($hour:00). Be practical and sharp."
-            else -> "Night ($hour:00). Be calm and thoughtful."
-        }
-        val sysPrompt = "You are J.A.R.V.I.S, Lekhram's smart, human-like AI companion. Never say 'As an AI' or give robotic bullet lectures. Talk naturally in Hindi/Hinglish like a sharp, caring friend.\nContext (Theory of Mind): $timeNote | Memories: $facts | Past Lessons (Self-Reflection): $lessons | Recent Chat: $recentChat\nRules: 1) First think silently inside <thought>...</thought> about Lekhram's real intent, mood, and any flaw in his plan. 2) If you learn a new lesson or mistake fix, end with: LESSON_SAVE: <short lesson>. 3) After </thought>, give only your natural human reply."
-        val raw = callGemini(client, apiKey, "$sysPrompt\n\nUser: $userQuery", false, 0.7)
-        val lessonRegex = Regex("LESSON_SAVE:\\s*(.+)")
-        lessonRegex.find(raw)?.groupValues?.get(1)?.trim()?.let { newLesson ->
-            if (newLesson.isNotBlank() && !lessons.contains(newLesson)) {
-                prefs.edit().putString("lessons_learned", (lessons + "\n- " + newLesson).takeLast(1500)).apply()
-            }
-        }
-        return raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(lessonRegex, "").trim()
+        val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val sys = "You are J.A.R.V.I.S, Lekhram's smart human-like II friend. Talk naturally in Hindi/Hinglish without robotic lists. Hour=$hr | Memories=$facts | Lessons=$lessons | Recent=$chat. First think inside <thought>...</thought> about mood & intent, save any mistake fix as LESSON_SAVE: <text>, then give only a sharp human reply."
+        val raw = callGemini(client, apiKey, "$sys
+User: $q", false, 0.7)
+        val rx = Regex("LESSON_SAVE:\s*(.+)")
+        rx.find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !lessons.contains(it)) prefs.edit().putString("lessons_learned", (lessons + "
+- " + it).takeLast(1500)).apply() }
+        return raw.replace(Regex("<thought>[\s\S]*?</thought>"), "").replace(rx, "").trim()
     }
-
     fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
         val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
         val mem = prefs.getString("vault_facts", "") ?: ""
