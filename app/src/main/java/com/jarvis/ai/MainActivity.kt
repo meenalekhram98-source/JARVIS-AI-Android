@@ -1302,6 +1302,7 @@ suspend fun askGemini(
             userMessage.contains(".yml", ignoreCase = true) -> ".github/workflows/android.yml"
             else -> "app/src/main/java/com/jarvis/ai/JarvisBrain.kt"
         }
+        if (mode != "CODE") { val hr = JarvisBrain.thinkLikeHuman(context, OkHttpClient(), apiKey.trim(), userMessage); if (hr.isNotBlank()) return@withContext hr }
         val localPrefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
         val orKey = localPrefs.getString("openrouter_api_key", "") ?: ""
         val useOr = (localPrefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && orKey.isNotBlank()
