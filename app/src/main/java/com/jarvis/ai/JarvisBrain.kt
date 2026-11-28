@@ -11,13 +11,17 @@ object JarvisBrain {
         val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
         if (useSearch) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
-        val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key.trim()}")
-            .post(body.toString().toRequestBody("application/json".toMediaType())).build()
-        client.newCall(req).execute().use { res ->
-            val s = res.body?.string() ?: ""
-            if (!res.isSuccessful) return "API Error ${res.code}: ${s.take(120)}"
-            return JSONObject(s).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text") ?: "No output"
+        var lastErr = ""
+        for (m in listOf("gemini-flash-latest", "gemini-3-flash-preview", "gemini-2.5-flash-lite")) {
+            val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${key.trim()}")
+                .post(body.toString().toRequestBody("application/json".toMediaType())).build()
+            client.newCall(req).execute().use { res ->
+                val s = res.body?.string() ?: ""
+                if (res.isSuccessful) return JSONObject(s).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text") ?: "No output"
+                lastErr = "API Error ${res.code}: ${s.take(120)}"
+            }
         }
+        return lastErr
     }
     fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
         val prefs = context.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
