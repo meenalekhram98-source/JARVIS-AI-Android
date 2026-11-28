@@ -167,8 +167,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             SmsManager.getDefault().sendTextMessage(num, null, "Namaste, main abhi busy hoon. JARVIS AI ne aapka call note kar liya hai, main jald hi call back karunga.", null, null)
                             val oldF = p.getString("vault_facts", "") ?: ""
                             val t = java.text.SimpleDateFormat("dd/MM hh:mm a", java.util.Locale.getDefault()).format(java.util.Date())
-                            p.edit().putString("vault_facts", (oldF + "
-• Missed Call (Busy Mode): $num at $t (Auto-SMS sent)").trim()).apply()
+                            p.edit().putString("vault_facts", (oldF + "\n• Missed Call (Busy Mode): $num at $t (Auto-SMS sent)").trim()).apply()
                         } catch (_: Exception) {}
                     }
                     if (state == TelephonyManager.EXTRA_STATE_IDLE) lastNum = ""
