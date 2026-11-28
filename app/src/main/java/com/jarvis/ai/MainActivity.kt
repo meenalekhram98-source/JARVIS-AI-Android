@@ -398,6 +398,23 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
             messages.add(ChatMessage(query, true)); messages.add(ChatMessage("🗑️ सारी यादें साफ़ कर दी गई हैं सर।", false)); return
         }
         if (attachedImageB64.isNotEmpty()) { memPrefs.edit().putString("pending_img", attachedImageB64).apply(); attachedImageB64 = "" }
+        if (qLow.startsWith("agent:") || qLow.startsWith("एजेंट:") || qLow.startsWith("research:")) {
+            val goal = query.substringAfter(":").trim()
+            messages.add(ChatMessage(query, true))
+            val statusIdx = messages.size
+            messages.add(ChatMessage("🧠 Autonomous Agent सक्रिय...", false))
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                val res = JarvisBrain.runAutonomousGoal(context, client, apiKey, goal) { step ->
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        if (statusIdx < messages.size) messages[statusIdx] = ChatMessage(step, false)
+                    }
+                }
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                    if (statusIdx < messages.size) messages[statusIdx] = ChatMessage(res, false)
+                }
+            }
+            return
+        }
         if (!jarvisPowerOn) {
             Toast.makeText(context, "🔴 JARVIS abhi OFF hai — pehle Power (⏻) ON karein", Toast.LENGTH_SHORT).show()
             return
@@ -731,7 +748,7 @@ try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android.os.Batte
     }
 
     if (showDirectPush) {
-        var targetFile by remember { mutableStateOf("app/src/main/java/com/jarvis/ai/MainActivity.kt") }
+        var targetFile by remember { mutableStateOf("app/src/main/java/com/jarvis/ai/JarvisBrain.kt") }
         var pastedCode by remember { mutableStateOf("") }
         var isPushing by remember { mutableStateOf(false) }
 
@@ -1001,7 +1018,7 @@ suspend fun selfCodeAndHealGitHub(
     val token = githubToken.trim()
     if (token.isBlank()) return@withContext "❌ कृपया Settings (⚙️) में अपना GitHub Token डालें।"
     val client = OkHttpClient.Builder().connectTimeout(60, TimeUnit.SECONDS).readTimeout(180, TimeUnit.SECONDS).writeTimeout(120, TimeUnit.SECONDS).build()
-    val targetPath = filePath.ifBlank { "app/src/main/java/com/jarvis/ai/MainActivity.kt" }
+    val targetPath = filePath.ifBlank { "app/src/main/java/com/jarvis/ai/JarvisBrain.kt" }
     val apiUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/contents/$targetPath"
     try {
         onProgress("🔍 GitHub से $targetPath पढ़ रहा हूँ...")
@@ -1226,7 +1243,7 @@ private fun applyAllTags(
         reply = reply.replace(Regex("\\[SELFCODE:([\\s\\S]*?)\\]"), "").trim()
         try {
             val obj = JSONObject(jsonStr)
-            val file = obj.optString("file", "app/src/main/java/com/jarvis/ai/MainActivity.kt")
+            val file = obj.optString("file", "app/src/main/java/com/jarvis/ai/JarvisBrain.kt")
             val inst = obj.optString("instruction", "")
             if (inst.isNotBlank()) selfCodeTask = Pair(file, inst)
         } catch (_: Exception) {}
@@ -1249,7 +1266,7 @@ suspend fun askGemini(
             userMessage.contains("build.gradle.kts", ignoreCase = true) -> "app/build.gradle.kts"
             userMessage.contains("AndroidManifest.xml", ignoreCase = true) -> "app/src/main/AndroidManifest.xml"
             userMessage.contains(".yml", ignoreCase = true) -> ".github/workflows/android.yml"
-            else -> "app/src/main/java/com/jarvis/ai/MainActivity.kt"
+            else -> "app/src/main/java/com/jarvis/ai/JarvisBrain.kt"
         }
         val localPrefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
         val orKey = localPrefs.getString("openrouter_api_key", "") ?: ""
@@ -1292,7 +1309,7 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
         4. Device hardware/settings: [ACTION: {"type":"BATTERY"}] or {"type":"STORAGE"} or {"type":"DEVICE_INFO"} or {"type":"VOLUME","action":"up/down/mute/max","percent":70} or {"type":"BRIGHTNESS","percent":50} or {"type":"INTENT","action":"android.settings.AIRPLANE_MODE_SETTINGS","uri":"","package":"","reply":"जी लेखराम जी, सेटिंग खोल दी है।"} or {"type":"OPEN_APP","package":"com.package.name","reply":"जी सर, खोल रहा हूँ।"}
         5. Voice/Auto-listen control: [VOICE: male], [VOICE: female], [VOICE: fast], [VOICE: normal], [AUTOLISTEN: on], or [AUTOLISTEN: off]
         6. SELF-CODING & SELF-HEALING ON GITHUB: Whenever Lekhram ji asks you to code a new app feature, fix your own bug/error, update your UI, or modify your Kotlin files on GitHub, append:
-        [SELFCODE: {"file":"app/src/main/java/com/jarvis/ai/MainActivity.kt","instruction":"exact technical description of code change"}]
+        [SELFCODE: {"file":"app/src/main/java/com/jarvis/ai/JarvisBrain.kt","instruction":"exact technical description of code change"}]
     """.trimIndent()
 
     val vMem = context.getSharedPreferences("jarvis_vault", android.content.Context.MODE_PRIVATE).getString("vault_facts", "") ?: ""
