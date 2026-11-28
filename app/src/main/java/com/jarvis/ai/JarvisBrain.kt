@@ -12,7 +12,7 @@ object JarvisBrain {
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
         if (useSearch) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
         var lastErr = ""
-        for (m in listOf("gemini-1.5-flash", "gemini-1.5-pro")) {
+        for (m in listOf("gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash")) {
             val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${key.trim()}")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()
             client.newCall(req).execute().use { res ->
@@ -27,7 +27,7 @@ object JarvisBrain {
 val pr = ctx.getSharedPreferences("Jarvis_vault", android.content.Context.MODE_PRIVATE); val fc = pr.getString("vault_facts", "None") ?: "None"
 val ls = pr.getString("lessons_learned", "None") ?: "None"; val rc = pr.getString("recent_chat", "") ?: ""; val hr = java.util.Calendar.getInstance().get(11)
 val sys = "You are J.A.R.V.I.S, Lekhram close human friend. NEVER call him Gurudev. NO markdown stars **, NO numbered lists. Talk naturally in short Hinglish."
-val raw = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q", false)
+val raw = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q", q.contains(Regex("news|weather|price|score|search|khabar|mausam|aaj|latest", RegexOption.IGNORE_CASE)))
 Regex("FACT_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !fc.contains(it)) pr.edit().putString("vault_facts", (fc + "; " + it).takeLast(1500)).apply() }
 Regex("LESSON_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !ls.contains(it)) pr.edit().putString("lessons_learned", (ls + "; " + it).takeLast(1500)).apply() }
 val ans = raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(Regex("(FACT|LESSON)_SAVE:.*"), "").replace("**", "").trim()
@@ -40,7 +40,7 @@ fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal:
         onProgress("⚙️ Step 2/3: Deep execution aur code/solution taiyar kar raha hoon...")
         val draft = callWithResearch(client, key, "Goal: $goal\nBlueprint & Research:\n$plan\n\nAb iska complete, actionable, high-precision solution ya code taiyar karo.", true)
         onProgress("🔍 Step 3/3: Self-critique aur final polish kar raha hoon...")
-        val finalOut = callWithResearch(client, key, "Goal: $goal\nDraft:\n$draft\n\nIs draft ki kamiyan sudhar kar final crisp aur best answer do (Hindi/Hinglish mein). End mein ek line 'MEMORY_SAVE: <important takeaway>' likho.", false)
+        val finalOut = callWithResearch(client, key, "Goal: $goal\nDraft:\n$draft\n\nIs draft ki kamiyan sudhar kar final crisp aur best answer do (Hindi/Hinglish mein). End mein ek line 'MEMORY_SAVE: <important takeaway>' likho.", q.contains(Regex("news|weather|price|score|search|khabar|mausam|aaj|latest", RegexOption.IGNORE_CASE)))
         val saveLine = finalOut.lines().firstOrNull { it.startsWith("MEMORY_SAVE:") }?.removePrefix("MEMORY_SAVE:")?.trim()
         if (!saveLine.isNullOrBlank()) {
             val old = prefs.getString("vault_facts", "") ?: ""
