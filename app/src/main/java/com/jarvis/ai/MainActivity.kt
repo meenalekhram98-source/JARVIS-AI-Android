@@ -1,4 +1,5 @@
 package com.jarvis.ai
+import android.telephony.*
 import kotlinx.coroutines.*
 
 import android.Manifest
@@ -152,6 +153,29 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val callRec = object : BroadcastReceiver() {
+            var lastNum = ""
+            override fun onReceive(ctx: Context, intent: Intent) {
+                if (intent.action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
+                    val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
+                    val num = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER) ?: ""
+                    val p = ctx.getSharedPreferences("jarvis_vault", Context.MODE_PRIVATE)
+                    if (state == TelephonyManager.EXTRA_STATE_RINGING && p.getBoolean("busy_mode", false) && num.isNotBlank() && num != lastNum) {
+                        lastNum = num
+                        try {
+                            @Suppress("DEPRECATION")
+                            SmsManager.getDefault().sendTextMessage(num, null, "Namaste, main abhi busy hoon. JARVIS AI ne aapka call note kar liya hai, main jald hi call back karunga.", null, null)
+                            val oldF = p.getString("vault_facts", "") ?: ""
+                            val t = java.text.SimpleDateFormat("dd/MM hh:mm a", java.util.Locale.getDefault()).format(java.util.Date())
+                            p.edit().putString("vault_facts", (oldF + "
+• Missed Call (Busy Mode): $num at $t (Auto-SMS sent)").trim()).apply()
+                        } catch (_: Exception) {}
+                    }
+                    if (state == TelephonyManager.EXTRA_STATE_IDLE) lastNum = ""
+                }
+            }
+        }
+        registerReceiver(callRec, android.content.IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED))
         try {
             var warned15 = false
             registerReceiver(object : android.content.BroadcastReceiver() {
@@ -415,6 +439,15 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
                 }
             }
             return
+        }
+        if (qLow.contains("busy mode") || qLow.contains("बिजी मोड")) {
+            val turnOn = !(qLow.contains("off") || qLow.contains("बंद") || qLow.contains("हटाओ"))
+            prefs.edit().putBoolean("busy_mode", turnOn).apply()
+            if (turnOn) {
+                androidx.core.app.ActivityCompat.requestPermissions(context as android.app.Activity, arrayOf(android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.SEND_SMS), 101)
+            }
+            val msg = if (turnOn) "📵 बिजी मोड ऑन कर दिया गया है सर! अब आने वाली कॉल्स पर ऑटो-SMS जाएगा और नंबर मेमोरी में सेव होगा।" else "✅ बिजी मोड बंद कर दिया गया है सर।"
+            messages.add(ChatMessage(query, true)); messages.add(ChatMessage(msg, false)); return
         }
         if (!jarvisPowerOn) {
             Toast.makeText(context, "🔴 JARVIS abhi OFF hai — pehle Power (⏻) ON karein", Toast.LENGTH_SHORT).show()
