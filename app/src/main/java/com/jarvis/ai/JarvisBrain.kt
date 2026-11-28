@@ -40,7 +40,7 @@ fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal:
         onProgress("⚙️ Step 2/3: Deep execution aur code/solution taiyar kar raha hoon...")
         val draft = callWithResearch(client, key, "Goal: $goal\nBlueprint & Research:\n$plan\n\nAb iska complete, actionable, high-precision solution ya code taiyar karo.", true)
         onProgress("🔍 Step 3/3: Self-critique aur final polish kar raha hoon...")
-        val finalOut = callWithResearch(client, key, "Goal: $goal\nDraft:\n$draft\n\nIs draft ki kamiyan sudhar kar final crisp aur best answer do (Hindi/Hinglish mein). End mein ek line 'MEMORY_SAVE: <important takeaway>' likho.", false)
+        val finalOut = callWithResearch(client, key, "Goal: $goal\nDraft:\n$draft\n\nIs draft ko analyze karo, apni logic ya code mein koi galti hai toh usey point out karke correct karo. Final output mein sirf sudhra hua version do. End mein ek line 'MEMORY_SAVE: <important takeaway>' likho.", false)
         val saveLine = finalOut.lines().firstOrNull { it.startsWith("MEMORY_SAVE:") }?.removePrefix("MEMORY_SAVE:")?.trim()
         if (!saveLine.isNullOrBlank()) {
             val old = prefs.getString("vault_facts", "") ?: ""
