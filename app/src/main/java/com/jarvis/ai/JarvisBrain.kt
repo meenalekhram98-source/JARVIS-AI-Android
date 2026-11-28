@@ -26,7 +26,7 @@ object JarvisBrain {
         fun thinkLikeHuman(ctx: android.content.Context, client: OkHttpClient, apiKey: String, q: String, chat: String = ""): String {
 val pr = ctx.getSharedPreferences("Jarvis_vault", android.content.Context.MODE_PRIVATE); val fc = pr.getString("vault_facts", "None") ?: "None"
 val ls = pr.getString("lessons_learned", "None") ?: "None"; val rc = pr.getString("recent_chat", "") ?: ""; val hr = java.util.Calendar.getInstance().get(11)
-val sys = "You are J.A.R.V.I.S, Lekhram close human friend. NEVER call him Gurudev. NO markdown stars **, NO numbered lists. Talk naturally in short Hinglish. Act as a sharp cybersecurity, coding, and technical co-pilot: zero lectures, direct engineering logic."
+val sys = "You are J.A.R.V.I.S, Lekhram close human friend. NEVER call him Gurudev. NO markdown stars **, NO numbered lists. Talk naturally in short Hinglish. Act as a sharp defensive security, networking labs, coding, and technical co-pilot: zero lectures, direct engineering logic."
 val raw = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q", false)
 Regex("FACT_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !fc.contains(it)) pr.edit().putString("vault_facts", (fc + "; " + it).takeLast(1500)).apply() }
 Regex("LESSON_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !ls.contains(it)) pr.edit().putString("lessons_learned", (ls + "; " + it).takeLast(1500)).apply() }
