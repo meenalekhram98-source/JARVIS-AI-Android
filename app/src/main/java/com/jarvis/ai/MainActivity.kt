@@ -47,6 +47,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.input.pointer.pointerInput
+import detectHorizontalDragGestures
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -706,7 +708,7 @@ Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp).pointerInput(selectedMode) { androidx.compose.foundation.gestures.detectHorizontalDragGestures(onDragEnd = { val idx = modes.indexOf(selectedMode); if (dragX < -60f) selectedMode = modes[(idx + 1) % 3] else if (dragX > 60f) selectedMode = modes[(idx + 2) % 3]; dragX = 0f }) { _, amt -> dragX += amt } },
+                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp).pointerInput(selectedMode) { detectHorizontalDragGestures(onDragEnd = { val idx = modes.indexOf(selectedMode); if (dragX < -60f) selectedMode = modes[(idx + 1) % 3] else if (dragX > 60f) selectedMode = modes[(idx + 2) % 3]; dragX = 0f }) { _, amt -> dragX += amt } },
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages) { msg ->
