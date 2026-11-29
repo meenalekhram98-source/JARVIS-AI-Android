@@ -1414,7 +1414,7 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
     try {
         val fullPrompt = "$systemInstruction\n\nUser: $userMessage"
         val encodedPrompt = URLEncoder.encode(fullPrompt, "UTF-8")
-                    val orKey = prefs.getString("openrouter_api_key", "")?.trim() ?: ""; if (orKey.isBlank()) { lastError = "Gemini quota full (429). Settings me OpenRouter Key dalein."; throw Exception(lastError) }; val fallbackReq = Request.Builder().url("https://openrouter.ai/api/v1/chat/completions").header("Authorization", "Bearer $orKey").header("Content-Type", "application/json").post(okhttp3.RequestBody.create("application/json".toMediaTypeOrNull(), JSONObject().put("model", "openrouter/free").put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", fullPrompt))).toString())).build()
+                    val orKey = prefs.getString("openrouter_api_key", "")?.trim() ?: ""; if (orKey.isBlank()) { lastError = "Gemini quota full (429). Settings me OpenRouter Key dalein."; throw Exception(lastError) }
         val res = client.newCall(fallbackReq).execute()
             val rawFb = res.body?.string() ?: ""; val rawReply = if (rawFb.trim().startsWith("{")) JSONObject(rawFb).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: "" else rawFb
                 res.close()
