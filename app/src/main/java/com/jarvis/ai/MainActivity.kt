@@ -35,12 +35,12 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.*
 data class ChatMsg(val sender: String, val text: String, val isUser: Boolean)
-fun saveMsgs(p: SharedPreferences, list: List<ChatMsg>, key: String = "chat_history") {
+fun saveMsgs(p: SharedPreferences, list: List<ChatMsg>, key: String = "ai_brain_msgs") {
     val arr = JSONArray()
     list.takeLast(60).forEach { arr.put(JSONObject().put("s", it.sender).put("t", it.text).put("u", it.isUser)) }
     p.edit().putString("chat_hist", arr.toString()).commit()
 }
-fun loadMsgs(p: SharedPreferences, key: String = "chat_history"): List<ChatMsg> {
+fun loadMsgs(p: SharedPreferences, key: String = "ai_brain_msgs"): List<ChatMsg> {
     val raw = p.getString("chat_hist", null) ?: return listOf(ChatMsg("JARVIS", "Quantum Neural Core Online Sir.", false))
     return try {
         val arr = JSONArray(raw)
@@ -128,9 +128,9 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
     var showSettings by remember { mutableStateOf(false) }
     var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_on", true)) }
     var input by remember { mutableStateOf("") }; var isLoading by remember { mutableStateOf(false) }
-    val chatMsgs = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs, "chat_history")) } }; val codeMsgs = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs, "code_history")) } }; val messages = if (isSelfCodeMode) codeMsgs else chatMsgs
+    val chatMsgs = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs, "ai_brain_msgs")) } }; val codeMsgs = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs, "self_code_msgs")) } }; val messages = if (isSelfCodeMode) codeMsgs else chatMsgs
     val cyan = Color(0xFF00F0FF); val bgDark = Color(0xFF04070D); val cardDark = Color(0x66111B2E)
-    fun addAndSave(m: ChatMsg) { if (isSelfCodeMode) { codeMsgs.add(m); saveMsgs(prefs, codeMsgs, "code_history") } else { chatMsgs.add(m); saveMsgs(prefs, chatMsgs, "chat_history") } }
+    fun addAndSave(m: ChatMsg) { if (isSelfCodeMode) { codeMsgs.add(m); saveMsgs(prefs, codeMsgs, "self_code_msgs") } else { chatMsgs.add(m); saveMsgs(prefs, chatMsgs, "ai_brain_msgs") } }
     val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
             val q = input.ifBlank { "Is photo ka analysis karein" }; input = ""
@@ -167,7 +167,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         }
         Box(Modifier.weight(1f).fillMaxWidth()){if (isShutdown) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("JARVIS OFFLINE", color = Color(0xFFFF1744), fontFamily = FontFamily.Monospace) } } else { Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){QuantumSphere(isLoading)}
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(messages) { msg ->
+            items(messages, key = { "${isSelfCodeMode}_${it.sender}_${it.text.hashCode()}_${messages.indexOf(it)}" }) { msg ->
                 val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
                     Box(modifier = Modifier.widthIn(max = 310.dp).border(1.dp, bCol, RoundedCornerShape(12.dp)).background(cardDark, RoundedCornerShape(12.dp)).padding(10.dp)) {
@@ -210,14 +210,14 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
 fun executeSelfHeal(instruction: String, ghToken: String): String {
     if (ghToken.isBlank()) return "❌ Pehle ⚙️ Settings mein GitHub PAT Token save karein."
     return try {
-                val repoUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/contents/app/src/main/java/com/jarvis/ai/MainActivity.kt"
+                val targetFile = if (instruction.contains("brain", true) || instruction.contains("sir", true) || instruction.contains("language", true) || instruction.contains("hinglish", true) || instruction.contains("prompt", true)) "JarvisBrain.kt" else "MainActivity.kt"; val repoUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/contents/app/src/main/java/com/jarvis/ai/$targetFile"
                 val getReq = Request.Builder().url(repoUrl).header("Authorization", "Bearer $ghToken").header("User-Agent", "JARVIS-Android").build()
                         val (currentCode, sha) = AiEngine.client.newCall(getReq).execute().use { res ->
             if (!res.isSuccessful) return "❌ GitHub Read Error ${res.code}"
                                         val json = JSONObject(res.body?.string() ?: "")
             Pair(String(Base64.decode(json.getString("content"), Base64.DEFAULT)), json.getString("sha"))
                         }
-                                val aiPrompt = "Modify MainActivity.kt for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
+                                val aiPrompt = "Modify $targetFile for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
                 val patchText = AiEngine.askCloudflare(aiPrompt)
         val searchPart = patchText.substringAfter("SEARCH:", "").substringBefore("REPLACE:", "").trim()
                 val replacePart = patchText.substringAfter("REPLACE:", "").trim()
