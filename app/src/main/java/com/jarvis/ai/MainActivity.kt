@@ -1021,7 +1021,7 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
     val k = apiKey.trim()
     var err = if (k.isBlank()) "KEY_EMPTY" else ""
     if (k.startsWith("sk-or-")) {
-        for (m in listOf(customModel, "google/gemini-flash-latest", "google/gemini-2.0-flash-001", "openai/gpt-4o-mini").filter { it.contains("/") }.distinct()) {
+                for (m in listOf(customModel, "google/gemini-flash-latest", "google/gemini-2.5-pro").filter { it.isNotBlank() }.distinct()) {
             try {
                 val b = JSONObject().put("model", m).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
                 val r = Request.Builder().url("https://openrouter.ai/api/v1/chat/completions").header("Authorization", "Bearer $k").header("HTTP-Referer", "https://github.com/meenalekhram98-source/JARVIS-AI-Android").header("X-Title", "JARVIS-AI").post(b.toString().toRequestBody("application/json".toMediaType())).build()
