@@ -12,13 +12,14 @@ object JarvisBrain {
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
         if (useSearch) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
         var lastErr = ""
-        for (m in listOf("gemini-2.5-flash", "gemini-2.5-flash")) {
+        for (m in listOf("gemini-2.5-flash-lite", "gemini-2.5-flash-lite")) {
             val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${key.trim()}")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()
             client.newCall(req).execute().use { res ->
                 val s = res.body?.string() ?: ""
                 if (res.isSuccessful) return JSONObject(s).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text") ?: "No output"
                 lastErr = "API Error ${res.code}: ${s.take(120)}"
+                if (res.code == 404 || !res.isSuccessful) GitHubSelfHeal.selfCodeAndHealGitHub("MainActivity.kt", "Fixing API Error ${res.code} in JarvisBrain")
             }
         }
         return lastErr
