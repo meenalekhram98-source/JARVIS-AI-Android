@@ -645,8 +645,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                             } else {
                                 Toast.makeText(context, "🟢 JARVIS Systems Online", Toast.LENGTH_SHORT).show()
                             }
-                        }) {
-                        }
+                        }) { Text(\"⏻\", color = if (jarvisPowerOn) cyan else Color(0xFFFF5252), fontSize = 18.sp) }
                     IconButton(onClick = { showSettings = true }, modifier = Modifier.size(30.dp)) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings", tint = cyan)
                     }
