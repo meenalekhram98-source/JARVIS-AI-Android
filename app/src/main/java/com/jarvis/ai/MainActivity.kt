@@ -167,7 +167,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         }
         Box(Modifier.weight(1f).fillMaxWidth()){if (isShutdown) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("JARVIS OFFLINE", color = Color(0xFFFF1744), fontFamily = FontFamily.Monospace) } } else { Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){QuantumSphere(isLoading)}
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(messages) { msg -> { msg ->
+                items(messages) { msg ->
                 val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
                     Box(modifier = Modifier.widthIn(max = 310.dp).border(1.dp, bCol, RoundedCornerShape(12.dp)).background(cardDark, RoundedCornerShape(12.dp)).padding(10.dp)) {
