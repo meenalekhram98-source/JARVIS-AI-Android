@@ -175,6 +175,9 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                             Text(msg.text, color = Color.White, fontSize = 14.sp)
                         }
                     }
+                }
+            }
+        }
         }
         VoiceWave(isLoading)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
