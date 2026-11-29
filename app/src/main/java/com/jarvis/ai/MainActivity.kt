@@ -1036,14 +1036,14 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
         }
     } else if (k.isNotBlank()) {
         val discovered = try {
-                val mJson = JSONObject(client.newCall(Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models?key=$k").build()).execute().use { it.body?.string() ?: "{}" })
+                val mJson = JSONObject(client.newCall(Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev/disabled/v1beta/models?key=$k").build()).execute().use { it.body?.string() ?: "{}" })
                 val arr = mJson.optJSONArray("models")
                 (0 until (arr?.length() ?: 0)).mapNotNull { arr?.optJSONObject(it) }.filter { (it.optJSONArray("supportedGenerationMethods")?.toString() ?: "").contains("generateContent") }.map { it.optString("name", "").removePrefix("models/") }.filter { it.contains("flash") && !it.contains("8b") && !it.contains("image") && !it.contains("audio") }
             } catch (_: Exception) { emptyList() }
             for (m in (listOf(customModel) + discovered + listOf("gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-latest")).filter { it.isNotBlank() && !it.contains("/") }.distinct()) {
             try {
                 val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).put("generationConfig", JSONObject().put("temperature", 0.15).put("maxOutputTokens", 16384).put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
-                val r = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/${m.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$k").post(b.toString().toRequestBody("application/json".toMediaType())).build()
+                val r = Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev/disabled/v1beta/models/${m.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$k").post(b.toString().toRequestBody("application/json".toMediaType())).build()
                 client.newCall(r).execute().use { res ->
                     val s = res.body?.string() ?: ""
                     if (res.isSuccessful) {
@@ -1387,7 +1387,7 @@ suspend fun askGemini(
     for (model in modelsToTry) {
                     if (lastError.contains("429")) break
         try {
-            val url = "https://generativelanguage.googleapis.com/v1beta/models/${model.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$cleanKey"
+            val url = "https://tiny-water-014c.meenalekhram98.workers.dev/disabled/v1beta/models/${model.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$cleanKey"
             val jsonBody = JSONObject().apply {
                 put("system_instruction", JSONObject().apply { put("parts", JSONArray().put(JSONObject().put("text", systemInstruction))) })
                 val vP = context.getSharedPreferences("jarvis_vault", android.content.Context.MODE_PRIVATE)
