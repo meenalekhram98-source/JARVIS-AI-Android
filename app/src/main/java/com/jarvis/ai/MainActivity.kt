@@ -300,7 +300,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE) }
     var apiKey by remember { mutableStateOf(prefs.getString("gemini_api_key", "") ?: "") }
     var githubToken by remember { mutableStateOf(prefs.getString("github_token", "") ?: "") }
-    var customModel by remember { mutableStateOf(prefs.getString("gemini_model", "gemini-2.5-flash") ?: "gemini-2.5-flash") }
+    var customModel by remember { mutableStateOf(prefs.getString("gemini_model", "gemini-flash-latest") ?: "gemini-flash-latest") }
     var showSettings by remember { mutableStateOf(false) }
     var uiStyle by remember { mutableStateOf(prefs.getString("ui_style", "CYBER_HUD") ?: "CYBER_HUD") }
     var showDirectPush by remember { mutableStateOf(false) }
@@ -865,7 +865,7 @@ Row(verticalAlignment = Alignment.CenterVertically) { Text("Primary Engine: ", f
                 Button(onClick = {
                     apiKey = tempKey.trim()
                     githubToken = tempGhToken.trim()
-                    customModel = tempModel.trim().ifBlank { "gemini-2.5-flash" }
+                    customModel = tempModel.trim().ifBlank { "gemini-flash-latest" }
                     prefs.edit()
                         .putString("gemini_api_key", apiKey)
                         .putString("github_token", githubToken)
@@ -1003,7 +1003,7 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
     val k = apiKey.trim()
     var err = if (k.isBlank()) "KEY_EMPTY" else ""
     if (k.startsWith("sk-or-")) {
-        for (m in listOf(customModel, "google/gemini-2.5-flash", "google/gemini-2.0-flash-001", "openai/gpt-4o-mini").filter { it.contains("/") }.distinct()) {
+        for (m in listOf(customModel, "google/gemini-flash-latest", "google/gemini-2.0-flash-001", "openai/gpt-4o-mini").filter { it.contains("/") }.distinct()) {
             try {
                 val b = JSONObject().put("model", m).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
                 val r = Request.Builder().url("https://openrouter.ai/api/v1/chat/completions").header("Authorization", "Bearer $k").header("HTTP-Referer", "https://github.com/meenalekhram98-source/JARVIS-AI-Android").header("X-Title", "JARVIS-AI").post(b.toString().toRequestBody("application/json".toMediaType())).build()
@@ -1022,7 +1022,7 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
                 val arr = mJson.optJSONArray("models")
                 (0 until (arr?.length() ?: 0)).mapNotNull { arr?.optJSONObject(it) }.filter { (it.optJSONArray("supportedGenerationMethods")?.toString() ?: "").contains("generateContent") }.map { it.optString("name", "").removePrefix("models/") }.filter { it.contains("flash") && !it.contains("8b") && !it.contains("image") && !it.contains("audio") }
             } catch (_: Exception) { emptyList() }
-            for (m in (listOf(customModel) + discovered + listOf("gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest")).filter { it.isNotBlank() && !it.contains("/") }.distinct()) {
+            for (m in (listOf(customModel) + discovered + listOf("gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-latest")).filter { it.isNotBlank() && !it.contains("/") }.distinct()) {
             try {
                 val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).put("generationConfig", JSONObject().put("temperature", 0.15).put("maxOutputTokens", 16384).put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
                 val r = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k").post(b.toString().toRequestBody("application/json".toMediaType())).build()
@@ -1317,7 +1317,7 @@ suspend fun askGemini(
     val preferOr = (prefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && (prefs.getString("openrouter_api_key", "")?.isNotBlank() == true)
 val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
         customModel,
-        "gemini-2.5-flash",
+        "gemini-flash-latest",
         "gemini-flash-latest",
         "gemini-2.5-pro"
     ).distinct()
