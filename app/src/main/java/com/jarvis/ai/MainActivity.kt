@@ -467,7 +467,7 @@ JarvisBrain.runAutonomousGoal(context, OkHttpClient.Builder().connectTimeout(60,
 
         val qLower = query.lowercase(Locale.getDefault())
 
-        if (qLower.contains("update") || qLower.contains("अपडेट")) {
+        if (qLower.contains("download apk") || qLower.contains("install apk") || qLower.contains("ऐप डाउनलोड करो")) {
             coroutineScope.launch {
                 isThinking = true
                 val update = checkGitHubUpdate("")
