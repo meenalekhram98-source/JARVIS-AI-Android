@@ -217,26 +217,16 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
 }
 suspend fun downloadAndInstallApk(context: Context, ghToken: String): String = withContext(Dispatchers.IO) {
     try {
-        val runsUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/actions/runs?per_page=1"
-                val reqBuilder = Request.Builder().url(runsUrl).header("User-Agent", "JARVIS-Android")
-        if (ghToken.isNotBlank()) reqBuilder.header("Authorization", "Bearer $ghToken")
-                val runId = AiEngine.client.newCall(reqBuilder.build()).execute().use { res ->
-            val run = JSONObject(res.body?.string() ?: "{}").optJSONArray("workflow_runs")?.optJSONObject(0) ?: return@withContext "❌ Koi build nahi mila"
-                                if (run.optString("status") != "completed") return@withContext "⏳ Build chal raha hai, 30 sec baad try karein."
-            if (run.optString("conclusion") != "success") return@withContext "❌ Latest build fail hua hai."
-            run.getLong("id")
-            val relUrl = "https://github.com/meenalekhram98-source/JARVIS-AI-Android/releases/latest/download/app-debug.apk"
-                    val apkFile = File(context.cacheDir, "jarvis_update_$runId.apk")
-                    
-                }
-                        AiEngine.client.newCall(Request.Builder().url(relUrl).build()).execute().use { res ->
-            if (!res.isSuccessful) return@withContext "⚠️ APK download failed (${res.code})"
+        val relUrl = "https://github.com/meenalekhram98-source/JARVIS-AI-Android/releases/latest/download/app-debug.apk"
+        val apkFile = File(context.cacheDir, "jarvis_update.apk")
+        AiEngine.client.newCall(Request.Builder().url(relUrl).build()).execute().use { res ->
+            if (!res.isSuccessful) return@withContext "⚠️ Failed (${res.code})"
             apkFile.writeBytes(res.body!!.bytes())
-                        }
-                                withContext(Dispatchers.Main) {
+        }
+        withContext(Dispatchers.Main) {
             val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                                setDataAndType(uri, "application/vnd.android.package-archive")
+                setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
