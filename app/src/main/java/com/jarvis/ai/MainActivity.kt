@@ -88,7 +88,7 @@ fun QuantumSphere(active: Boolean) {
     val inf = rememberInfiniteTransition(label = "q")
     val rot by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(if (active) 3500 else 12000, easing = LinearEasing)), label = "r")
     val pulse by inf.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(if (active) 600 else 1800), RepeatMode.Reverse), label = "p")
-    Canvas(modifier = Modifier.size(165.dp)) {
+    Canvas(modifier = Modifier.size(125.dp)) {
         val c = center; val rad = size.minDimension * 0.42f * pulse
         drawCircle(Brush.radialGradient(listOf(Color(0x5500F0FF), Color(0x228B5CF6), Color.Transparent)), rad * 1.25f, c)
         val pts = mutableListOf<Offset>()
@@ -149,18 +149,18 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         }
     }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1) }
-    Column(modifier = Modifier.fillMaxSize().background(bgDark).padding(10.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(bgDark).statusBarsPadding().navigationBarsPadding().imePadding().padding(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth().border(1.dp, cyan.copy(0.4f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text("J.A.R.V.I.S", color = cyan, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
                 Text(if (isSelfCodeMode) "SELF-CODE MODE" else "QUANTUM CORE (CF)", color = if (isSelfCodeMode) Color(0xFFFFB800) else Color(0xFF00FF88), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { isSelfCodeMode = !isSelfCodeMode }, contentPadding = PaddingValues(4.dp)) { Text("⇄", color = cyan, fontSize = 18.sp) }
-                TextButton(onClick = { voiceEnabled = !voiceEnabled; prefs.edit().putBoolean("voice_on", voiceEnabled).apply() }, contentPadding = PaddingValues(4.dp)) { Text(if (voiceEnabled) "🔊" else "🔇", fontSize = 16.sp) }
-                TextButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, contentPadding = PaddingValues(4.dp)) { Text("⬇️", fontSize = 16.sp) }
-                TextButton(onClick = { showSettings = true }, contentPadding = PaddingValues(4.dp)) { Text("⚙️", fontSize = 16.sp) }
-                Box(modifier = Modifier.size(34.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); onPowerOff() }, contentAlignment = Alignment.Center) {
+                IconButton(onClick = { isSelfCodeMode = !isSelfCodeMode }, modifier = Modifier.size(32.dp)) { Text("⇄", color = cyan, fontSize = 18.sp) }
+                IconButton(onClick = { voiceEnabled = !voiceEnabled; prefs.edit().putBoolean("voice_on", voiceEnabled).apply() }, modifier = Modifier.size(32.dp)) { Text(if (voiceEnabled) "🔊" else "🔇", fontSize = 16.sp) }
+                IconButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, modifier = Modifier.size(32.dp)) { Text("⬇️", fontSize = 16.sp) }
+                IconButton(onClick = { showSettings = true }, modifier = Modifier.size(32.dp)) { Text("⚙️", fontSize = 16.sp) }
+                Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); onPowerOff() }, contentAlignment = Alignment.Center) {
                     Text("⏻", color = Color(0xFFFF1744), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
