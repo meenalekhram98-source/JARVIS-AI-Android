@@ -160,12 +160,12 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                 IconButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, modifier = Modifier.size(32.dp)) { Text("↓", color = cyan, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 IconButton(onClick = { showSettings = true }, modifier = Modifier.size(32.dp)) { Text("⚙", color = cyan, fontSize = 20.sp) }
                 Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); onPowerOff() }, contentAlignment = Alignment.Center) {
-                    Text("⏻", color = Color(0xFFFF1744), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
+                    Canvas(Modifier.size(16.dp)){val r=Color(0xFFFF1744);drawArc(r,-55f,290f,false,style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()));drawLine(r,Offset(size.width/2,1.dp.toPx()),Offset(size.width/2,size.height/2),2.dp.toPx())}
+        Box(Modifier.weight(1f).fillMaxWidth()) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { QuantumSphere(isLoading) }
             }
         }
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) { QuantumSphere(isLoading) }
-        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { msg ->
                 val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
@@ -174,23 +174,6 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                             Text(msg.sender, color = bCol, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                             Text(msg.text, color = Color.White, fontSize = 14.sp)
                         }
-                    }
-                }
-            }
-        }
-        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) { QuantumSphere(isLoading) }
-        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(messages) { msg ->
-                val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
-                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
-                    Box(modifier = Modifier.widthIn(max = 310.dp).border(1.dp, bCol, RoundedCornerShape(12.dp)).background(cardDark, RoundedCornerShape(12.dp)).padding(10.dp)) {
-                        Column {
-                            Text(msg.sender, color = bCol, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                            Text(msg.text, color = Color.White, fontSize = 14.sp)
-                        }
-                    }
-                }
-            }
         }
         VoiceWave(isLoading)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
