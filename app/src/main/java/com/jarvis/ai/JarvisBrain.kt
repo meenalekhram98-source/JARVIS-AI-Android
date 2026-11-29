@@ -14,7 +14,7 @@ object JarvisBrain {
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
         if (useSearch) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
         var lastErr = ""
-        for (m in listOf("gemini-flash-latest", "gemini-2.5-pro", "gemini-3-flash-preview")) {
+        for (m in listOf("gemini-1.5-flash", "gemini-1.5-pro")) {
             val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${key.trim()}")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()
             try {
