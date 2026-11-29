@@ -1331,7 +1331,7 @@ suspend fun askGemini(
     val learnedSkills = prefs.getString("learned_skills", "") ?: ""
     val recentHistory = prefs.getString("recent_chat", "") ?: ""
 
-    val client = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
+    val client = OkHttpClient.Builder().connectTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
     val preferOr = (prefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && (prefs.getString("openrouter_api_key", "")?.isNotBlank() == true)
 val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
         customModel,
