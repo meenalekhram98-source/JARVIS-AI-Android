@@ -638,7 +638,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                                 Toast.makeText(context, "🟢 JARVIS Systems Online", Toast.LENGTH_SHORT).show()
                             }
                         }) {
-                            Text("⏻", color = if (jarvisPowerOn) Color(0xFF00E676) else Color(0xFFFF5252), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.PowerSettingsNew, contentDescription = "Power", tint = if (jarvisPowerOn) Color(0xFF00E676) else Color(0xFFFF5252), modifier = Modifier.size(22.dp))
                         }
                     IconButton(onClick = { showSettings = true }, modifier = Modifier.size(30.dp)) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings", tint = cyan)
@@ -746,7 +746,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                 }
             }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = { imgPicker.launch("image/*") }, modifier = Modifier.size(36.dp)) { Text(if (attachedImageB64.isNotEmpty()) "🖼️" else "📷", fontSize = 18.sp) }
+                IconButton(onClick = { imgPicker.launch("image/*") }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.PhotoCamera, contentDescription = "Camera", tint = if (attachedImageB64.isNotEmpty()) Color(0xFF00E676) else cyan, modifier = Modifier.size(22.dp)) }
                         OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
