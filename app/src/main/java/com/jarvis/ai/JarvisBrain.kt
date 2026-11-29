@@ -46,7 +46,7 @@ if (ans.contains("API Error", true) && ans.contains("429")) {
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
         Thread.sleep(1000) // wait for 1 second before retrying
-        val retryAns = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q", false)
+        val retryAns = AiEngine.askCloudflare("$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q")
         return retryAns
     }
 }
