@@ -1133,8 +1133,7 @@ $snippet"""
                     }
                 }
             }
-            val updatedCode = if (patchCount > 0) patched else if (aiOut.contains("package com.jarvis.ai
-import androidx.compose.ui.text.font.FontFamily") && aiOut.length > 5000) aiOut else ""
+            val updatedCode = if (patchCount > 0) patched else if (aiOut.contains("package com.jarvis.ai") && aiOut.length > 5000) aiOut else ""
 
         if (updatedCode.isBlank() || !isBalancedCode(updatedCode)) {
             return@withContext "❌ कोड पैच विफल (aiLen=${aiOut.length}, patches=$patchCount, bal=${if (updatedCode.isNotBlank()) isBalancedCode(updatedCode) else false}): ${aiOut.take(180)}"
