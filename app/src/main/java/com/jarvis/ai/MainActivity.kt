@@ -1373,6 +1373,7 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
 
     var lastError = ""
     for (model in modelsToTry) {
+                    if (lastError.contains("429")) break
         try {
             val url = "https://generativelanguage.googleapis.com/v1beta/models/${model.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$cleanKey"
             val jsonBody = JSONObject().apply {
