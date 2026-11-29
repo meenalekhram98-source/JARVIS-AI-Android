@@ -298,7 +298,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
     var githubToken by remember { mutableStateOf(prefs.getString("github_token", "") ?: "") }
     var customModel by remember { mutableStateOf(prefs.getString("gemini_model", "gemini-2.5-flash") ?: "gemini-2.5-flash") }
     var showSettings by remember { mutableStateOf(false) }
-    var appTheme by remember { mutableStateOf(prefs.getString("app_theme", "CYAN") ?: "CYAN") }
+    var uiStyle by remember { mutableStateOf(prefs.getString("ui_style", "CYBER_HUD") ?: "CYBER_HUD") }
     var showDirectPush by remember { mutableStateOf(false) }
 
     var inputText by remember { mutableStateOf("") }
@@ -582,14 +582,17 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
             if (prefs.getBoolean("auto_listen", false) && !isListening) { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (!isListening) startVoiceRecognition() }, 400L) }
         }
     }
-    val background = Color(0xFF050B16)
-    val cyan = when (appTheme) { "GOLD" -> Color(0xFFFFD54F); "GREEN" -> Color(0xFF00E676); "CRIMSON" -> Color(0xFFFF5252); else -> Color(0xFF45E6FF) }
+    val background = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF0E111A); "TERMINAL" -> Color(0xFF020402); else -> Color(0xFF050B16) }
+    val cyan = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF7C4DFF); "TERMINAL" -> Color(0xFF00E676); else -> Color(0xFF45E6FF) }
+    val cardBg = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF191F2E); "TERMINAL" -> Color(0xFF081208); else -> cardBg }
+    val hudShape = when (uiStyle) { "GLASS_MODERN" -> RoundedCornerShape(20.dp); "TERMINAL" -> RoundedCornerShape(0.dp); else -> hudShape }
+    val hudFont = if (uiStyle == "TERMINAL") FontFamily.Monospace else FontFamily.Default
 
     Surface(modifier = Modifier.fillMaxSize(), color = background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF0D1E32), background, Color(0xFF02050B))))
+                .background(Brush.verticalGradient(listOf(cardBg, background, Color(0xFF02050B))))
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -658,8 +661,8 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
             val activeEngine = if (prefs.getString("primary_engine", "GEMINI") == "OPENROUTER") "OPENROUTER" else "GEMINI 2.5"
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
-                    .background(Color(0xFF0D1D30), CutCornerShape(8.dp))
-                    .border(1.dp, hudAccent.copy(alpha = 0.4f), CutCornerShape(8.dp))
+                    .background(Color(0xFF0D1D30), hudShape)
+                    .border(1.dp, hudAccent.copy(alpha = 0.4f), hudShape)
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -718,7 +721,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                         Box(
                             modifier = Modifier
                                 .widthIn(max = 290.dp)
-                                .background(if (msg.isUser) hudAccent.copy(alpha = 0.28f) else Color(0xFF0D1E32), CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp))
+                                .background(if (msg.isUser) hudAccent.copy(alpha = 0.28f) else cardBg, CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp))
                                 .border(1.dp, if (msg.isUser) hudAccent else hudAccent.copy(alpha = 0.45f), CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp))
                                 .padding(12.dp)
                         ) {
@@ -735,8 +738,8 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                 listOf("🔋 सिस्टम स्टेटस" to "सिस्टम स्टेटस", "🌐 नेटवर्क चेक" to "नेटवर्क चेक करो", "🛠️ बिल्ड चेक" to "बिल्ड स्टेटस बताओ").forEach { (chipLabel, chipCmd) ->
                     Box(
                         modifier = Modifier.weight(1f)
-                            .background(Color(0xFF0F2338), CutCornerShape(8.dp))
-                            .border(1.dp, hudAccent.copy(alpha = 0.5f), CutCornerShape(8.dp))
+                            .background(Color(0xFF0F2338), hudShape)
+                            .border(1.dp, hudAccent.copy(alpha = 0.5f), hudShape)
                             .clickable { sendQuery(chipCmd) }
                             .padding(vertical = 6.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center
@@ -860,7 +863,7 @@ Spacer(Modifier.height(4.dp))
 OutlinedTextField(value = tempOrKey, onValueChange = { tempOrKey = it }, label = { Text("sk-or-v1-...") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 Spacer(Modifier.height(10.dp))
 Row(verticalAlignment = Alignment.CenterVertically) { Text("Primary Engine: ", fontSize = 12.sp, color = Color.LightGray); TextButton(onClick = { tempPrimary = if (tempPrimary == "GEMINI") "OPENROUTER" else "GEMINI" }) { Text(tempPrimary, color = cyan, fontWeight = FontWeight.Bold) } }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("HUD Theme: ", fontSize = 12.sp, color = Color.LightGray); TextButton(onClick = { appTheme = when (appTheme) { "CYAN" -> "GOLD"; "GOLD" -> "GREEN"; "GREEN" -> "CRIMSON"; else -> "CYAN" }; prefs.edit().putString("app_theme", appTheme).apply() }) { Text(appTheme, color = cyan, fontWeight = FontWeight.Bold) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("UI Theme: ", fontSize = 12.sp, color = Color.LightGray); TextButton(onClick = { uiStyle = when (uiStyle) { "CYBER_HUD" -> "GLASS_MODERN"; "GLASS_MODERN" -> "TERMINAL"; else -> "CYBER_HUD" }; prefs.edit().putString("ui_style", uiStyle).apply() }) { Text(uiStyle, color = cyan, fontWeight = FontWeight.Bold) } }
                 }
             },
             confirmButton = {
