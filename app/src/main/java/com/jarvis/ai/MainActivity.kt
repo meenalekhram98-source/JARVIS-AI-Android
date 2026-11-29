@@ -678,7 +678,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                 var dragX by remember { mutableStateOf(0f) }
 val modes = listOf("JARVIS", "STUDY", "CODE")
 val modeTitle = when (selectedMode) { "STUDY" -> "📚 STUDY MODE"; "CODE" -> "💻 SELF-CODE"; else -> "🤖 AI BRAIN" }
-Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color(0xFF0D1B2A), RoundedCornerShape(12.dp)).border(1.dp, hudAccent.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { selectedMode = modes[(modes.indexOf(selectedMode) + 1) % 3] }.background(Color(0xFF0D1B2A), RoundedCornerShape(12.dp)).border(1.dp, hudAccent.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
     Text(modeTitle, color = hudAccent, fontSize = 13.sp)
     Text(modes.joinToString("  ") { if (it == selectedMode) "●" else "○" } + "   ⇄", color = Color.LightGray, fontSize = 12.sp)
 }
@@ -707,7 +707,7 @@ Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp).pointerInput(selectedMode) { awaitPointerEventScope { while (true) { val d = awaitPointerEvent().changes.firstOrNull(); if (d != null && d.pressed) { val sx = d.position.x; var ex = sx; while (true) { val e = awaitPointerEvent().changes.firstOrNull() ?: break; ex = e.position.x; if (!e.pressed) break }; val dx = ex - sx; val dy = e.position.y - d.position.y; val idx = modes.indexOf(selectedMode); if (kotlin.math.abs(dx) > 240f && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 2.5f) { if (dx < 0) selectedMode = modes[(idx + 1) % 3] else selectedMode = modes[(idx + 2) % 3] } } } } },
+                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages) { msg ->
