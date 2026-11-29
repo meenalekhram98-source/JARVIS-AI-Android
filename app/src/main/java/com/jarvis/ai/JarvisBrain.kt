@@ -41,7 +41,7 @@ val updatedChat = (rc + " | U:$q -> J:$ans").split(" | ").takeLast(12).joinToStr
 pr.edit().putString("recent_chat", updatedChat).apply()
 val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
 if (ghToken!!.isNotEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo!!, true) }.start() }
-if ((ans.contains("404") || ans.contains("400")) && ans.contains("API Error", true)) {
+if (ans.contains("API Error", true) && !ans.contains("429") && !ans.contains("503")) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
