@@ -179,7 +179,6 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                 }
             }
         }
-EOFcat << 'EOF' >> app/src/main/java/com/jarvis/ai/MainActivity.kt
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) { QuantumSphere(isLoading) }
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { msg ->
