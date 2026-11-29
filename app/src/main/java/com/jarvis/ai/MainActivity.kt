@@ -303,7 +303,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
     var inputText by remember { mutableStateOf("") }
     var isListening by remember { mutableStateOf(false) }
     var isThinking by remember { mutableStateOf(false) }
-    var voiceOutputEnabled by remember { mutableStateOf(true) }
+    var voiceOutputEnabled by remember { mutableStateOf(context.getSharedPreferences("jarvis_prefs", 0).getBoolean("power_on", true)) }
     var selectedMode by remember { mutableStateOf("JARVIS") }
     var pendingUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
@@ -352,7 +352,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
         } catch (_: Exception) {}
     }
 
-    var jarvisPowerOn by remember { mutableStateOf(true) }
+    var jarvisPowerOn by remember { mutableStateOf(context.getSharedPreferences("jarvis_prefs", 0).getBoolean("power_on", true)) }
     var attachedImageB64 by remember { mutableStateOf("") }
     val imgPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -516,7 +516,7 @@ JarvisBrain.runAutonomousGoal(context, OkHttpClient.Builder().connectTimeout(60,
 
     LaunchedEffect(Unit) {
         retryQueryCallback = { q -> sendQuery(q) }
-try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager; val bat=bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY); val hr=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); val s=if(hr<12)"सुबह" else if(hr<17)"दोपहर" else if(hr<21)"शाम" else "रात"; val a=if(bat in 1..25)"बैटरी सिर्फ़ $bat% बची है—चार्जर लगा लें।" else "बैटरी $bat% है और सभी सिस्टम ऑनलाइन हैं।"; val b="⚡ [Proactive Briefing] शुभ $s लेखराम जी! $a आज क्या मिशन है?"; messages.add(ChatMessage(b,false)); if(voiceOutputEnabled)onSpeak(b.replace("⚡ [Proactive Briefing] ",""))}catch(_:Exception){}
+if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager; val bat=bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY); val hr=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); val s=if(hr<12)"सुबह" else if(hr<17)"दोपहर" else if(hr<21)"शाम" else "रात"; val a=if(bat in 1..25)"बैटरी सिर्फ़ $bat% बची है—चार्जर लगा लें।" else "बैटरी $bat% है और सभी सिस्टम ऑनलाइन हैं।"; val b="⚡ [Proactive Briefing] शुभ $s लेखराम जी! $a आज क्या मिशन है?"; messages.add(ChatMessage(b,false)); if(voiceOutputEnabled)onSpeak(b.replace("⚡ [Proactive Briefing] ",""))}catch(_:Exception){}
     }
 
     val speechRecognizer = remember {
@@ -629,7 +629,7 @@ try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android.os.Batte
                         Icon(if (voiceOutputEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, contentDescription = "Voice Toggle", tint = cyan)
                     }
                         IconButton(modifier = Modifier.size(30.dp), onClick = {
-                            jarvisPowerOn = !jarvisPowerOn
+                            jarvisPowerOn = !jarvisPowerOn; context.getSharedPreferences("jarvis_prefs", 0).edit().putBoolean("power_on", jarvisPowerOn).apply()
                             if (!jarvisPowerOn) {
                                 
                                 OfflineBrainManager.shutdown()
