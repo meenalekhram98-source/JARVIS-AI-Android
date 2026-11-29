@@ -298,6 +298,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
     var githubToken by remember { mutableStateOf(prefs.getString("github_token", "") ?: "") }
     var customModel by remember { mutableStateOf(prefs.getString("gemini_model", "gemini-2.5-flash") ?: "gemini-2.5-flash") }
     var showSettings by remember { mutableStateOf(false) }
+    var appTheme by remember { mutableStateOf(prefs.getString("app_theme", "CYAN") ?: "CYAN") }
     var showDirectPush by remember { mutableStateOf(false) }
 
     var inputText by remember { mutableStateOf("") }
@@ -582,7 +583,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
         }
     }
     val background = Color(0xFF050B16)
-    val cyan = Color(0xFF45E6FF)
+    val cyan = when (appTheme) { "GOLD" -> Color(0xFFFFD54F); "GREEN" -> Color(0xFF00E676); "CRIMSON" -> Color(0xFFFF5252); else -> Color(0xFF45E6FF) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = background) {
         Column(
@@ -859,6 +860,7 @@ Spacer(Modifier.height(4.dp))
 OutlinedTextField(value = tempOrKey, onValueChange = { tempOrKey = it }, label = { Text("sk-or-v1-...") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 Spacer(Modifier.height(10.dp))
 Row(verticalAlignment = Alignment.CenterVertically) { Text("Primary Engine: ", fontSize = 12.sp, color = Color.LightGray); TextButton(onClick = { tempPrimary = if (tempPrimary == "GEMINI") "OPENROUTER" else "GEMINI" }) { Text(tempPrimary, color = cyan, fontWeight = FontWeight.Bold) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("HUD Theme: ", fontSize = 12.sp, color = Color.LightGray); TextButton(onClick = { appTheme = when (appTheme) { "CYAN" -> "GOLD"; "GOLD" -> "GREEN"; "GREEN" -> "CRIMSON"; else -> "CYAN" }; prefs.edit().putString("app_theme", appTheme).apply() }) { Text(appTheme, color = cyan, fontWeight = FontWeight.Bold) } }
                 }
             },
             confirmButton = {
