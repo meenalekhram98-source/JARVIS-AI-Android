@@ -1421,6 +1421,8 @@ suspend fun askGemini(
 
     try {
         val fullPrompt = "$systemInstruction\n\nUser: $userMessage"
+        val cfDirect = try { AiEngine.askCloudflare(fullPrompt) } catch (e: Exception) { "CF Error: ${e.message}" }
+        if (!cfDirect.startsWith("CF Error")) return@withContext cfDirect
         val encodedPrompt = URLEncoder.encode(fullPrompt, "UTF-8")
                     val orKey = prefs.getString("openrouter_api_key", "")?.trim() ?: ""; if (false) { lastError = "Gemini quota full (429). Settings me OpenRouter Key dalein."; throw Exception(lastError) }; val orBody = JSONObject().put("model", "openrouter/free").put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", systemInstruction)).put(JSONObject().put("role", "user").put("content", userMessage))).toString().toRequestBody("application/json".toMediaType()); val fallbackReq = Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev").addHeader("Authorization", "Bearer " + orKey).post(orBody).build()
         val res = client.newCall(fallbackReq).execute()
