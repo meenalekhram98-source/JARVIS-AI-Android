@@ -1380,7 +1380,7 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
                     if (cfRes.isSuccessful && cfReply.isNotBlank()) {
                         val (cleanReply, selfCodeTask) = applyAllTags(context, prefs, cfReply, learnedFacts, learnedSkills)
                         prefs.edit().putString("recent_chat", (recentHistory + "\nUser: $userMessage\nJARVIS: $cleanReply").takeLast(4000)).apply()
-                        if (selfCodeTask != null) { withContext(Dispatchers.Main) { onProgress(cleanReply) }; return@withContext selfCodeAndHealGitHub(cleanKey, githubToken, selfCodeTask.first, selfCodeTask.second, onProgress) }
+                        if (selfCodeTask != null) { withContext(Dispatchers.Main) { onProgress(cleanReply) }; return@withContext selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, targetFile, userMessage, onProgress) }
                         return@withContext cleanReply
                     }
                 } catch (e: Exception) { lastError = e.localizedMessage ?: "CF Retry" }
