@@ -86,36 +86,49 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun QuantumSphere(active: Boolean) {
     val inf = rememberInfiniteTransition(label = "q")
-    val rot by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(if (active) 3500 else 12000, easing = LinearEasing)), label = "r")
-    val pulse by inf.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(if (active) 600 else 1800), RepeatMode.Reverse), label = "p")
-    Canvas(modifier = Modifier.size(125.dp)) {
-        val c = center; val rad = size.minDimension * 0.42f * pulse
-        drawCircle(Brush.radialGradient(listOf(Color(0x5500F0FF), Color(0x228B5CF6), Color.Transparent)), rad * 1.25f, c)
-        val pts = mutableListOf<Offset>()
-        for (i in 0 until 42) {
-            val phi = acos(1 - 2.0 * (i + 0.5) / 42.0); val th = PI * (1 + sqrt(5.0)) * i + Math.toRadians(rot.toDouble())
+    val rot by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(if (active) 4000 else 14000, easing = LinearEasing)), label = "r")
+    val pulse by inf.animateFloat(0.95f, 1.05f, infiniteRepeatable(tween(if (active) 700 else 2000), RepeatMode.Reverse), label = "p")
+    Canvas(modifier = Modifier.size(210.dp)) {
+        val c = center; val rad = size.minDimension * 0.44f * pulse
+        drawCircle(Brush.radialGradient(listOf(Color(0x4400F0FF), Color(0x289333EA), Color.Transparent)), rad * 1.25f, c)
+        drawCircle(Color(0x3300F0FF), rad * 0.98f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        val pts = ArrayList<Pair<Offset, Double>>(105)
+        for (i in 0 until 105) {
+            val phi = acos(1.0 - 2.0 * (i + 0.5) / 105.0)
+            val th = PI * (1.0 + sqrt(5.0)) * i + Math.toRadians(rot.toDouble())
             val x = (rad * sin(phi) * cos(th)).toFloat(); val y = (rad * cos(phi)).toFloat(); val z = sin(phi) * sin(th)
-            val p = Offset(c.x + x, c.y + y); pts.add(p)
-            drawCircle(if (z > 0) Color(0xFF00F0FF) else Color(0xFF9333EA), if (z > 0) 3.2.dp.toPx() else 1.8.dp.toPx(), p)
+            pts.add(Offset(c.x + x, c.y + y) to z)
         }
         for (i in pts.indices) for (j in i + 1 until pts.size) {
-            val d = (pts[i] - pts[j]).getDistance()
-            if (d < rad * 0.58f) drawLine(Color(0xFF38BDF8).copy(alpha = (1f - d / (rad * 0.58f)) * 0.45f), pts[i], pts[j], 1.dp.toPx())
+            val d = (pts[i].first - pts[j].first).getDistance()
+            if (d < rad * 0.36f) {
+                val al = (1f - d / (rad * 0.36f)) * 0.42f
+                val col = if ((i + j) % 3 == 0) Color(0xFFA855F7) else Color(0xFF00F0FF)
+                drawLine(col.copy(alpha = al), pts[i].first, pts[j].first, 0.8.dp.toPx())
+            }
+        }
+        pts.forEach { (pt, z) ->
+            val col = if (z > 0.1) Color(0xFF00F0FF) else Color(0xFFA855F7)
+            drawCircle(col.copy(alpha = if (z > 0) 0.95f else 0.45f), if (z > 0) 2.1.dp.toPx() else 1.2.dp.toPx(), pt)
         }
     }
 }
 @Composable
 fun VoiceWave(active: Boolean) {
     val inf = rememberInfiniteTransition(label = "w")
-    val ph by inf.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "ph")
-    Canvas(modifier = Modifier.fillMaxWidth().height(26.dp)) {
-        val bars = 36; val step = size.width / bars
-        for (i in 0 until bars) {
-            val amp = if (active) (0.3f + 0.7f * abs(sin(ph + i * 0.45f))) else (0.12f + 0.15f * abs(sin(ph * 0.5f + i * 0.3f)))
-            val h = size.height * amp; val x = i * step + step / 2f
-            val col = if (i % 2 == 0) Color(0xFF00F0FF) else Color(0xFFA855F7)
-            drawLine(col, Offset(x, size.height / 2f - h / 2f), Offset(x, size.height / 2f + h / 2f), 2.5.dp.toPx())
+    val ph by inf.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "ph")
+    Canvas(modifier = Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 8.dp)) {
+        val mid = size.height / 2f; val w = size.width
+        val path = Path().apply { moveTo(0f, mid) }
+        val steps = 90
+        for (i in 0..steps) {
+            val x = w * i / steps
+            val env = sin(PI * i / steps).toFloat().pow(1.6f)
+            val amp = (if (active) 0.85f else 0.32f) * mid * env
+            val y = mid + sin(ph + i * 0.35f) * amp * cos(i * 0.12f)
+            path.lineTo(x, y)
         }
+        drawPath(path, Brush.horizontalGradient(listOf(Color(0xFF00F0FF), Color(0xFF38BDF8), Color(0xFFA855F7), Color(0xFFEC4899))), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()))
     }
 }
 @Composable
@@ -129,7 +142,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
     var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_on", true)) }
     var input by remember { mutableStateOf("") }; var isLoading by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs)) } }
-    val cyan = Color(0xFF00F0FF); val bgDark = Color(0xFF04070D); val cardDark = Color(0xFF0B111E)
+    val cyan = Color(0xFF00F0FF); val bgDark = Color(0xFF04070D); val cardDark = Color(0x66111B2E)
     fun addAndSave(m: ChatMsg) { messages.add(m); saveMsgs(prefs, messages) }
     val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
@@ -150,16 +163,16 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
     }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1) }
     Column(modifier = Modifier.fillMaxSize().background(bgDark).statusBarsPadding().navigationBarsPadding().imePadding().padding(8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().border(1.dp, cyan.copy(0.4f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("J.A.R.V.I.S", color = cyan, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
+                Text("J.A.R.V.I.S.", color = cyan, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
                 Text(if (isSelfCodeMode) "SELF-CODE MODE" else "QUANTUM CORE (CF)", color = if (isSelfCodeMode) Color(0xFFFFB800) else Color(0xFF00FF88), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { isSelfCodeMode = !isSelfCodeMode }, modifier = Modifier.size(32.dp)) { Text("⇄", color = cyan, fontSize = 18.sp) }
-                IconButton(onClick = { voiceEnabled = !voiceEnabled; prefs.edit().putBoolean("voice_on", voiceEnabled).apply() }, modifier = Modifier.size(32.dp)) { Text(if (voiceEnabled) "🔊" else "🔇", fontSize = 16.sp) }
-                IconButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, modifier = Modifier.size(32.dp)) { Text("⬇️", fontSize = 16.sp) }
-                IconButton(onClick = { showSettings = true }, modifier = Modifier.size(32.dp)) { Text("⚙️", fontSize = 16.sp) }
+                IconButton(onClick = { isSelfCodeMode = !isSelfCodeMode }, modifier = Modifier.size(32.dp)) { Text("⇄", color = cyan, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                IconButton(onClick = { voiceEnabled = !voiceEnabled; prefs.edit().putBoolean("voice_on", voiceEnabled).apply() }, modifier = Modifier.size(32.dp)) { Text(if (voiceEnabled) "◉" else "◌", color = if (voiceEnabled) cyan else Color.Gray, fontSize = 20.sp) }
+                IconButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, modifier = Modifier.size(32.dp)) { Text("↓", color = cyan, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                IconButton(onClick = { showSettings = true }, modifier = Modifier.size(32.dp)) { Text("⚙", color = cyan, fontSize = 20.sp) }
                 Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); onPowerOff() }, contentAlignment = Alignment.Center) {
                     Text("⏻", color = Color(0xFFFF1744), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
@@ -195,9 +208,9 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         }
         VoiceWave(isLoading)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("📷", fontSize = 19.sp) }
+            IconButton(onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("⊞", color = cyan, fontSize = 21.sp) }
             OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
-            IconButton(onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎤", fontSize = 19.sp) }
+            IconButton(onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎙", color = cyan, fontSize = 18.sp) }
             Button(onClick = {
                 val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
                 input = ""; addAndSave(ChatMsg("YOU", prompt, true)); isLoading = true
