@@ -190,7 +190,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                 val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
                 input = ""; addAndSave(ChatMsg("YOU", prompt, true)); isLoading = true
                 scope.launch {
-                        val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) { if (prompt.equals("undo", true)) JarvisBrain.undoLastBuild(context, AiEngine.client, ghToken, "meenalekhram98-source/JARVIS-AI-Android") else if (prompt.startsWith("agent:", true)) JarvisBrain.runAutonomousGoal(context, AiEngine.client, ghToken, prompt.drop(6).trim()) { } else executeSelfHeal(prompt, ghToken) } else { JarvisActions.handleDeviceCommand(context, prompt) ?: JarvisBrain.thinkLikeHuman(context, AiEngine.client, "", "Reply strictly in Hinglish: " + prompt, chatMsgs.takeLast(6).joinToString("\n") { "${it.sender}: ${it.text}" }) } }
+                        val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) { if (prompt.equals("undo", true)) JarvisBrain.undoLastBuild(context, AiEngine.client, ghToken, "meenalekhram98-source/JARVIS-AI-Android") else if (prompt.startsWith("agent:", true)) JarvisBrain.runAutonomousGoal(context, AiEngine.client, ghToken, prompt.drop(6).trim()) { } else executeSelfHeal(prompt, ghToken) } else { handleDeviceCommand(context, prompt) ?: JarvisBrain.thinkLikeHuman(context, AiEngine.client, "", "Reply strictly in Hinglish: " + prompt, chatMsgs.takeLast(6).joinToString("\n") { "${it.sender}: ${it.text}" }) } }
                     isLoading = false; addAndSave(ChatMsg("JARVIS", reply, false))
                     if (voiceEnabled && !isSelfCodeMode) onSpeak(reply)
                 }
