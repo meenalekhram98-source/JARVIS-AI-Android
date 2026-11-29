@@ -35,12 +35,12 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.*
 data class ChatMsg(val sender: String, val text: String, val isUser: Boolean)
-fun saveMsgs(p: SharedPreferences, list: List<ChatMsg>) {
+fun saveMsgs(p: SharedPreferences, list: List<ChatMsg>, key: String = "chat_history") {
     val arr = JSONArray()
     list.takeLast(60).forEach { arr.put(JSONObject().put("s", it.sender).put("t", it.text).put("u", it.isUser)) }
     p.edit().putString("chat_hist", arr.toString()).commit()
 }
-fun loadMsgs(p: SharedPreferences): List<ChatMsg> {
+fun loadMsgs(p: SharedPreferences, key: String = "chat_history"): List<ChatMsg> {
     val raw = p.getString("chat_hist", null) ?: return listOf(ChatMsg("JARVIS", "Quantum Neural Core Online Sir.", false))
     return try {
         val arr = JSONArray(raw)
@@ -224,7 +224,7 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
         if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila"
                 val (ok, resultOrMsg) = SelfHealManager.applySafePatch(currentCode, searchPart, replacePart)
         if (!ok) return resultOrMsg
-                prefs.edit().putString("last_good_sha", sha).apply(); val putBody = JSONObject().put("message", "JARVIS Self-Code: ${instruction.take(40)}").put("content", Base64.encodeToString(resultOrMsg.toByteArray(), Base64.NO_WRAP)).put("sha", sha).toString()
+                val putBody = JSONObject().put("message", "JARVIS Self-Code: ${instruction.take(40)}").put("content", Base64.encodeToString(resultOrMsg.toByteArray(), Base64.NO_WRAP)).put("sha", sha).toString()
                         val putReq = Request.Builder().url(repoUrl).header("Authorization", "Bearer $ghToken").header("User-Agent", "JARVIS-Android").put(putBody.toRequestBody("application/json".toMediaType())).build()
                                 AiEngine.client.newCall(putReq).execute().use { res ->
             if (res.isSuccessful) "✅ Patch Pushed! ~55 sec baad ⬇️ se update karein." else "❌ Push Error ${res.code}"
