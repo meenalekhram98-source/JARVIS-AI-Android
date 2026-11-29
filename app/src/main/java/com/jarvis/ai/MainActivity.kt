@@ -313,11 +313,10 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var pendingContactQuery by remember { mutableStateOf<String?>(null) }
 
-    val messages = remember {
-        mutableStateListOf(
-            ChatMessage("नमस्ते लेखराम जी! मैं JARVIS हूँ। अब मेरे पास Direct Code Push और Auto-Healing इंजन है—अब आपको कभी GitHub खोलने की ज़रूरत नहीं पड़ेगी।", isUser = false)
-        )
-    }
+    val brainMessages = remember { mutableStateListOf(ChatMessage("नमस्ते लेखराम जी! मैं JARVIS हूँ। Study या Self-Code के लिए स्क्रीन को साइड में स्वाइप करें।", isUser = false)) }
+    val studyMessages = remember { mutableStateListOf(ChatMessage("📚 Study Mode सक्रिय है—यहाँ सिर्फ़ पढ़ाई, नोट्स और सवाल-जवाब होंगे।", isUser = false)) }
+    val codeMessages = remember { mutableStateListOf(ChatMessage("💻 Self-Code Console सक्रिय है—कोड अपडेट या बग फ़िक्स कमांड दें।", isUser = false)) }
+    val messages = when (selectedMode) { "STUDY" -> studyMessages; "CODE" -> codeMessages; else -> brainMessages }
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -509,7 +508,7 @@ JarvisBrain.runAutonomousGoal(context, OkHttpClient.Builder().connectTimeout(60,
         isThinking = true
         coroutineScope.launch {
             listState.animateScrollToItem(messages.size - 1)
-            val reply = askGemini(context, apiKey, githubToken, customModel, query, selectedMode) { statusMsg ->
+            val reply = askGemini(context, apiKey, githubToken, customModel, query, if (selectedMode == "CODE" && !listOf("code","fix","bug","build","update","ui","error","github","apk","screen","swipe","बदलो","ठीक","कोड","बिल्ड").any { query.lowercase().contains(it) }) "JARVIS" else selectedMode) { statusMsg ->
                 messages.add(ChatMessage(statusMsg, isUser = false))
             }
             isThinking = false
@@ -675,22 +674,13 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                 Text("⚡ $activeEngine", color = Color(0xFFFFD54F), fontSize = 11.sp)
             }
             
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("JARVIS" to "🤖 AI Brain", "CODE" to "💻 Self-Code", "STUDY" to "📚 Study").forEach { (mode, label) ->
-                    val isSelected = selectedMode == mode
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(if (isSelected) cyan.copy(alpha = 0.25f) else Color(0xFF0D1B2A), RoundedCornerShape(12.dp))
-                            .border(1.dp, if (isSelected) cyan else Color(0xFF1E3A5F), RoundedCornerShape(12.dp))
-                            .clickable { selectedMode = mode }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(label, color = if (isSelected) hudAccent else Color.LightGray, fontSize = 12.sp)
-                    }
-                }
-            }
+                var dragX by remember { mutableStateOf(0f) }
+val modes = listOf("JARVIS", "STUDY", "CODE")
+val modeTitle = when (selectedMode) { "STUDY" -> "📚 STUDY MODE"; "CODE" -> "💻 SELF-CODE"; else -> "🤖 AI BRAIN" }
+Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color(0xFF0D1B2A), RoundedCornerShape(12.dp)).border(1.dp, hudAccent.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Text(modeTitle, color = hudAccent, fontSize = 13.sp)
+    Text(modes.joinToString("  ") { if (it == selectedMode) "●" else "○" } + "   ⇄", color = Color.LightGray, fontSize = 12.sp)
+}
 
             Box(modifier = Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
                 Box(
@@ -716,7 +706,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp).pointerInput(selectedMode) { androidx.compose.foundation.gestures.detectHorizontalDragGestures(onDragEnd = { val idx = modes.indexOf(selectedMode); if (dragX < -60f) selectedMode = modes[(idx + 1) % 3] else if (dragX > 60f) selectedMode = modes[(idx + 2) % 3]; dragX = 0f }) { _, amt -> dragX += amt } },
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages) { msg ->
