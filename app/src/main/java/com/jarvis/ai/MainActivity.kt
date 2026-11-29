@@ -157,6 +157,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cacheDir.listFiles()?.filter { it.name.endsWith(".apk") }?.forEach { it.delete() }
         val callRec = object : BroadcastReceiver() {
             var lastNum = ""
             override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
@@ -1039,6 +1040,13 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
     "API_ERR:$err"
 }
 
+suspend fun selfHealFromError(err: String) {
+    val msg = "Fix this error automatically without breaking UI: $err"
+    val res = selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, "app/src/main/java/com/jarvis/ai/MainActivity.kt", msg) { status ->
+        messages.add(ChatMessage("🔧 $status", false))
+    }
+    messages.add(ChatMessage(res, false))
+}
 suspend fun selfCodeAndHealGitHub(
     apiKey: String,
     githubToken: String,
