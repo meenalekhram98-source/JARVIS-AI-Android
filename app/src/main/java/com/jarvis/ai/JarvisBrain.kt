@@ -42,7 +42,6 @@ if (ans.contains("API Error", true)) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
-        kotlin.concurrent.thread { JarvisHealer.selfCodeAndHealGitHub(ctx, client, apiKey, "Fixing: $ans") }
     }
 }
 return ans }
