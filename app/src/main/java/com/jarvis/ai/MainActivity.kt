@@ -128,9 +128,9 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
     var showSettings by remember { mutableStateOf(false) }
     var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_on", true)) }
     var input by remember { mutableStateOf("") }; var isLoading by remember { mutableStateOf(false) }
-    val messages = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs)) } }
+    val chatMsgs = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs, "chat_history")) } }; val codeMsgs = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs, "code_history")) } }; val messages = if (isSelfCodeMode) codeMsgs else chatMsgs
     val cyan = Color(0xFF00F0FF); val bgDark = Color(0xFF04070D); val cardDark = Color(0x66111B2E)
-    fun addAndSave(m: ChatMsg) { messages.add(m); saveMsgs(prefs, messages) }
+    fun addAndSave(m: ChatMsg) { if (isSelfCodeMode) { codeMsgs.add(m); saveMsgs(prefs, codeMsgs, "code_history") } else { chatMsgs.add(m); saveMsgs(prefs, chatMsgs, "chat_history") } }
     val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
             val q = input.ifBlank { "Is photo ka analysis karein" }; input = ""
@@ -184,7 +184,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         VoiceWave(isLoading)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             IconButton(onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("⊞", color = cyan, fontSize = 21.sp) }
-            OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
+            OutlinedTextField(enabled = !isShutdown, value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
             IconButton(onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎙", color = cyan, fontSize = 18.sp) }
             Button(onClick = {
                 val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
@@ -224,7 +224,7 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
         if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila"
                 val (ok, resultOrMsg) = SelfHealManager.applySafePatch(currentCode, searchPart, replacePart)
         if (!ok) return resultOrMsg
-                val putBody = JSONObject().put("message", "JARVIS Self-Code: ${instruction.take(40)}").put("content", Base64.encodeToString(resultOrMsg.toByteArray(), Base64.NO_WRAP)).put("sha", sha).toString()
+                prefs.edit().putString("last_good_sha", sha).apply(); val putBody = JSONObject().put("message", "JARVIS Self-Code: ${instruction.take(40)}").put("content", Base64.encodeToString(resultOrMsg.toByteArray(), Base64.NO_WRAP)).put("sha", sha).toString()
                         val putReq = Request.Builder().url(repoUrl).header("Authorization", "Bearer $ghToken").header("User-Agent", "JARVIS-Android").put(putBody.toRequestBody("application/json".toMediaType())).build()
                                 AiEngine.client.newCall(putReq).execute().use { res ->
             if (res.isSuccessful) "✅ Patch Pushed! ~55 sec baad ⬇️ se update karein." else "❌ Push Error ${res.code}"
