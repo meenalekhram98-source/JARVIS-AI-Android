@@ -707,7 +707,7 @@ Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp).pointerInput(selectedMode) { awaitPointerEventScope { while (true) { val d = awaitPointerEvent().changes.firstOrNull(); if (d != null && d.pressed) { val sx = d.position.x; var ex = sx; while (true) { val e = awaitPointerEvent().changes.firstOrNull() ?: break; ex = e.position.x; if (!e.pressed) break }; val dx = ex - sx; val idx = modes.indexOf(selectedMode); if (dx < -90f) selectedMode = modes[(idx + 1) % 3] else if (dx > 90f) selectedMode = modes[(idx + 2) % 3] } } } },
+                modifier = Modifier.weight(0.55f).fillMaxWidth().padding(vertical = 4.dp).pointerInput(selectedMode) { awaitPointerEventScope { while (true) { val d = awaitPointerEvent().changes.firstOrNull(); if (d != null && d.pressed) { val sx = d.position.x; var ex = sx; while (true) { val e = awaitPointerEvent().changes.firstOrNull() ?: break; ex = e.position.x; if (!e.pressed) break }; val dx = ex - sx; val dy = e.position.y - d.position.y; val idx = modes.indexOf(selectedMode); if (kotlin.math.abs(dx) > 240f && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 2.5f) { if (dx < 0) selectedMode = modes[(idx + 1) % 3] else selectedMode = modes[(idx + 2) % 3] } } } } },
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages) { msg ->
