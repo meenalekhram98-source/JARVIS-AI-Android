@@ -1321,6 +1321,19 @@ suspend fun askGemini(
         }
         val localPrefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
         val orKey = localPrefs.getString("openrouter_api_key", "") ?: ""
+        try {
+            val cfClient = client.newBuilder().readTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
+            val cfBody = JSONObject().put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", systemInstruction)).put(JSONObject().put("role", "user").put("content", userMessage))).toString().toRequestBody("application/json".toMediaType())
+            val cfRes = cfClient.newCall(Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev").post(cfBody).build()).execute()
+            val cfRaw = cfRes.body?.string() ?: ""; cfRes.close()
+            val cfReply = if (cfRaw.trim().startsWith("{")) JSONObject(cfRaw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: "" else ""
+            if (cfRes.isSuccessful && cfReply.isNotBlank()) {
+                val (cleanReply, selfCodeTask) = applyAllTags(context, prefs, cfReply, learnedFacts, learnedSkills)
+                prefs.edit().putString("recent_chat", (recentHistory + "\nUser: $userMessage\nJARVIS: $cleanReply").takeLast(4000)).apply()
+                if (selfCodeTask != null) { withContext(Dispatchers.Main) { onProgress(cleanReply) }; return@withContext selfCodeAndHealGitHub(cleanKey, githubToken, customModel, selfCodeTask.first, selfCodeTask.second, { prog -> withContext(Dispatchers.Main) { onProgress(prog) } }) }
+                return@withContext cleanReply
+            }
+        } catch (_: Exception) {}
         val useOr = (localPrefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && orKey.isNotBlank()
         val effectiveKey = if (useOr) orKey else apiKey.ifBlank { orKey }
         return@withContext selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, targetFile, userMessage, onProgress)
