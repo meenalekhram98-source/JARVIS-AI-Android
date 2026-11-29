@@ -1024,7 +1024,7 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
                 for (m in listOf(customModel, "google/gemini-flash-latest", "google/gemini-2.0-flash-exp:free", "meta-llama/llama-3.3-70b-instruct:free").filter { it.isNotBlank() }.distinct()) {
             try {
                 val b = JSONObject().put("model", m).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-                val r = Request.Builder().url("https://openrouter.ai/api/v1/chat/completions").header("Authorization", "Bearer $k").header("HTTP-Referer", "https://github.com/meenalekhram98-source/JARVIS-AI-Android").header("X-Title", "JARVIS-AI").post(b.toString().toRequestBody("application/json".toMediaType())).build()
+                val r = Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev").header("Authorization", "Bearer $k").header("HTTP-Referer", "https://github.com/meenalekhram98-source/JARVIS-AI-Android").header("X-Title", "JARVIS-AI").post(b.toString().toRequestBody("application/json".toMediaType())).build()
                 client.newCall(r).execute().use { res ->
                     val s = res.body?.string() ?: ""
                     if (res.isSuccessful) {
@@ -1321,20 +1321,7 @@ suspend fun askGemini(
         }
         val localPrefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
         val orKey = localPrefs.getString("openrouter_api_key", "") ?: ""
-        try {
-            val cfClient = client.newBuilder().readTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
-            val cfBody = JSONObject().put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", systemInstruction)).put(JSONObject().put("role", "user").put("content", userMessage))).toString().toRequestBody("application/json".toMediaType())
-            val cfRes = cfClient.newCall(Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev").post(cfBody).build()).execute()
-            val cfRaw = cfRes.body?.string() ?: ""; cfRes.close()
-            val cfReply = if (cfRaw.trim().startsWith("{")) JSONObject(cfRaw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: "" else ""
-            if (cfRes.isSuccessful && cfReply.isNotBlank()) {
-                val (cleanReply, selfCodeTask) = applyAllTags(context, prefs, cfReply, learnedFacts, learnedSkills)
-                prefs.edit().putString("recent_chat", (recentHistory + "\nUser: $userMessage\nJARVIS: $cleanReply").takeLast(4000)).apply()
-                if (selfCodeTask != null) { withContext(Dispatchers.Main) { onProgress(cleanReply) }; return@withContext selfCodeAndHealGitHub(cleanKey, githubToken, customModel, selfCodeTask.first, selfCodeTask.second, { prog -> withContext(Dispatchers.Main) { onProgress(prog) } }) }
-                return@withContext cleanReply
-            }
-        } catch (_: Exception) {}
-        val useOr = (localPrefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && orKey.isNotBlank()
+        val useOr = (localPrefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && true
         val effectiveKey = if (useOr) orKey else apiKey.ifBlank { orKey }
         return@withContext selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, targetFile, userMessage, onProgress)
     }
@@ -1439,7 +1426,7 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
     try {
         val fullPrompt = "$systemInstruction\n\nUser: $userMessage"
         val encodedPrompt = URLEncoder.encode(fullPrompt, "UTF-8")
-                    val orKey = prefs.getString("openrouter_api_key", "")?.trim() ?: ""; if (orKey.isBlank()) { lastError = "Gemini quota full (429). Settings me OpenRouter Key dalein."; throw Exception(lastError) }; val orBody = JSONObject().put("model", "openrouter/free").put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", systemInstruction)).put(JSONObject().put("role", "user").put("content", userMessage))).toString().toRequestBody("application/json".toMediaType()); val fallbackReq = Request.Builder().url("https://openrouter.ai/api/v1/chat/completions").addHeader("Authorization", "Bearer " + orKey).post(orBody).build()
+                    val orKey = prefs.getString("openrouter_api_key", "")?.trim() ?: ""; if (orKey.isBlank()) { lastError = "Gemini quota full (429). Settings me OpenRouter Key dalein."; throw Exception(lastError) }; val orBody = JSONObject().put("model", "openrouter/free").put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", systemInstruction)).put(JSONObject().put("role", "user").put("content", userMessage))).toString().toRequestBody("application/json".toMediaType()); val fallbackReq = Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev").addHeader("Authorization", "Bearer " + orKey).post(orBody).build()
         val res = client.newCall(fallbackReq).execute()
             val rawFb = res.body?.string() ?: ""; val rawReply = if (rawFb.trim().startsWith("{")) JSONObject(rawFb).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: "" else rawFb
                 res.close()
