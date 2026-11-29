@@ -225,6 +225,9 @@ suspend fun downloadAndInstallApk(context: Context, ghToken: String): String = w
                                 if (run.optString("status") != "completed") return@withContext "⏳ Build chal raha hai, 30 sec baad try karein."
             if (run.optString("conclusion") != "success") return@withContext "❌ Latest build fail hua hai."
             run.getLong("id")
+            val relUrl = "https://github.com/meenalekhram98-source/JARVIS-AI-Android/releases/latest/download/app-debug.apk"
+                    val apkFile = File(context.cacheDir, "jarvis_update_$runId.apk")
+                    
                 }
                         AiEngine.client.newCall(Request.Builder().url(relUrl).build()).execute().use { res ->
             if (!res.isSuccessful) return@withContext "⚠️ APK download failed (${res.code})"
