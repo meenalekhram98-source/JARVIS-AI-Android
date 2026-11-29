@@ -662,7 +662,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
             val batPct = bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 85
             val batIntent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
             val batTemp = (batIntent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 320) ?: 320) / 10f
-            val activeEngine = if (prefs.getString("primary_engine", "GEMINI") == "OPENROUTER") "OPENROUTER" else "GEMINI 2.5"
+            val activeEngine = if (prefs.getString("primary_engine", "OPENROUTER") == "OPENROUTER") "OPENROUTER" else "GEMINI 2.5"
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
                     .background(Color(0xFF0D1D30), hudShape)
@@ -850,7 +850,7 @@ Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { sele
 
     if (showSettings) {
 var tempOrKey by remember { mutableStateOf(prefs.getString("openrouter_api_key", "") ?: "") }
-var tempPrimary by remember { mutableStateOf(prefs.getString("primary_engine", "GEMINI") ?: "GEMINI") }
+var tempPrimary by remember { mutableStateOf(prefs.getString("primary_engine", "OPENROUTER") ?: "GEMINI") }
         var tempKey by remember { mutableStateOf(apiKey) }
         var tempGhToken by remember { mutableStateOf(githubToken) }
         var tempModel by remember { mutableStateOf(customModel) }
@@ -1321,7 +1321,7 @@ suspend fun askGemini(
         }
         val localPrefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
         val orKey = localPrefs.getString("openrouter_api_key", "") ?: ""
-        val useOr = (localPrefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && true
+        val useOr = (localPrefs.getString("primary_engine", "OPENROUTER") == "OPENROUTER") && true
         val effectiveKey = if (useOr) orKey else apiKey.ifBlank { orKey }
         return@withContext selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, targetFile, userMessage, onProgress)
     }
@@ -1332,7 +1332,7 @@ suspend fun askGemini(
     val recentHistory = prefs.getString("recent_chat", "") ?: ""
 
     val client = OkHttpClient.Builder().connectTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
-    val preferOr = (prefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && (prefs.getString("openrouter_api_key", "")?.isNotBlank() == true)
+    val preferOr = (prefs.getString("primary_engine", "OPENROUTER") == "OPENROUTER") && (prefs.getString("openrouter_api_key", "")?.isNotBlank() == true)
         val modelsToTry = emptyList<String>()
 
     val ownerIdentity = """
