@@ -586,7 +586,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
     val background = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF0E111A); "TERMINAL" -> Color(0xFF020402); else -> Color(0xFF050B16) }
     val cyan = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF7C4DFF); "TERMINAL" -> Color(0xFF00E676); else -> Color(0xFF45E6FF) }
     val cardBg = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF191F2E); "TERMINAL" -> Color(0xFF081208); else -> cardBg }
-    val hudShape: androidx.compose.ui.graphics.Shape = when (uiStyle) { "GLASS_MODERN" -> RoundedCornerShape(20.dp); "TERMINAL" -> RoundedCornerShape(0.dp); else -> hudShape }
+    val hudShape: androidx.compose.ui.graphics.Shape = when (uiStyle) { "GLASS_MODERN" -> RoundedCornerShape(20.dp); "TERMINAL" -> RoundedCornerShape(0.dp); else -> CutCornerShape(8.dp) }
     val hudFont = if (uiStyle == "TERMINAL") FontFamily.Monospace else FontFamily.Default
 
     Surface(modifier = Modifier.fillMaxSize(), color = background) {
