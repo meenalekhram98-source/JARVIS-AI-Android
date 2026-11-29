@@ -1323,7 +1323,7 @@ suspend fun askGemini(
         val orKey = localPrefs.getString("openrouter_api_key", "") ?: ""
         val useOr = (localPrefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && orKey.isNotBlank()
         val effectiveKey = if (useOr) orKey else apiKey.ifBlank { orKey }
-        return@withContext selfCodeAndHealGitHub(cleanKey, githubToken, customModel, selfCodeTask.first, selfCodeTask.second, { prog -> withContext(Dispatchers.Main) { onProgress(prog) } })
+                        if (selfCodeTask != null) { withContext(Dispatchers.Main) { onProgress(cleanReply) }; return@withContext selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, targetFile, userMessage, onProgress) }
     }
     val cleanKey = apiKey.trim()
     val prefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
