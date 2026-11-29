@@ -190,7 +190,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                 val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
                 input = ""; addAndSave(ChatMsg("YOU", prompt, true)); isLoading = true
                 scope.launch {
-                    val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) executeSelfHeal(prompt, ghToken) else try { AiEngine.askCloudflare(prompt) } catch (e: Exception) { "Error: ${e.message}" } }
+                    val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) executeSelfHeal(prompt, ghToken) else try { AiEngine.askCloudflare("Reply strictly in Hinglish (Roman script Hindi+English mix): " + prompt) } catch (e: Exception) { "Error: ${e.message}" } }
                     isLoading = false; addAndSave(ChatMsg("JARVIS", reply, false))
                     if (voiceEnabled && !isSelfCodeMode) onSpeak(reply)
                 }
