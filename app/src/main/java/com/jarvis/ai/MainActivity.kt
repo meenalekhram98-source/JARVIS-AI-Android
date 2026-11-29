@@ -183,14 +183,14 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         }
         VoiceWave(isLoading)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("⊞", color = cyan, fontSize = 21.sp) }
+            IconButton(enabled = !isShutdown, onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("⊞", color = cyan, fontSize = 21.sp) }
             OutlinedTextField(enabled = !isShutdown, value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
-            IconButton(onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎙", color = cyan, fontSize = 18.sp) }
-            Button(onClick = {
+            IconButton(enabled = !isShutdown, onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎙", color = cyan, fontSize = 18.sp) }
+            Button(enabled = !isShutdown, onClick = {
                 val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
                 input = ""; addAndSave(ChatMsg("YOU", prompt, true)); isLoading = true
                 scope.launch {
-                    val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) executeSelfHeal(prompt, ghToken) else try { AiEngine.askCloudflare("Reply strictly in Hinglish (Roman script Hindi+English mix): " + prompt) } catch (e: Exception) { "Error: ${e.message}" } }
+                        val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) { if (prompt.equals("undo", true)) JarvisBrain.undoLastBuild(context, AiEngine.client, ghToken, "meenalekhram98-source/JARVIS-AI-Android") else if (prompt.startsWith("agent:", true)) JarvisBrain.runAutonomousGoal(context, AiEngine.client, ghToken, prompt.drop(6).trim()) { } else executeSelfHeal(prompt, ghToken) } else { JarvisActions.handleDeviceCommand(context, prompt) ?: JarvisBrain.thinkLikeHuman(context, AiEngine.client, "", "Reply strictly in Hinglish: " + prompt, chatMsgs.takeLast(6).joinToString("\n") { "${it.sender}: ${it.text}" }) } }
                     isLoading = false; addAndSave(ChatMsg("JARVIS", reply, false))
                     if (voiceEnabled && !isSelfCodeMode) onSpeak(reply)
                 }
@@ -201,7 +201,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Quantum Neural Core: Active", color = Color(0xFF00FF88), fontSize = 12.sp)
                     OutlinedTextField(value = ghToken, onValueChange = { ghToken = it }, label = { Text("GitHub PAT", color = Color.Gray) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
-                    TextButton(onClick = { messages.clear(); saveMsgs(prefs, messages); showSettings = false }) { Text("Clear Chat Memory", color = Color(0xFFFF1744)) }
+                    TextButton(onClick = { messages.clear(); saveMsgs(prefs, messages, if (isSelfCodeMode) "self_code_msgs" else "ai_brain_msgs"); showSettings = false }) { Text("Clear Chat Memory", color = Color(0xFFFF1744)) }
                 }
             }, confirmButton = { Button(onClick = { prefs.edit().putString("gh_token", ghToken.trim()).apply(); showSettings = false }, colors = ButtonDefaults.buttonColors(containerColor = cyan)) { Text("Save", color = Color.Black) } })
         }
