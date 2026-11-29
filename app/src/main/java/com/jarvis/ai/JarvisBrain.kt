@@ -40,16 +40,11 @@ val ans = raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(Regex(
 val updatedChat = (rc + " | U:$q -> J:$ans").split(" | ").takeLast(12).joinToString(" | ")
 pr.edit().putString("recent_chat", updatedChat).apply()
 val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
-if (!ghToken.isNullOrEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo ?: "", true) }.start() }
-if (q.contains("Build #219", true) || ans.contains("API Error", true) || ans.contains("Network Error", true)) {
+if (ghToken!!.isNotEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo!!, true) }.start() }
+if (ans.contains("API Error", true)) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
-        val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
-        if (!ghToken.isNullOrEmpty() && !ghRepo.isNullOrEmpty()) {
-            val filteredLog = ans.lines().let { l -> l.takeLast(40).filter { it.contains("e:", true) || it.contains("FAILURE:", true) }.ifEmpty { l.takeLast(20) }.joinToString("\n") }
-            Thread { MainActivity.selfCodeAndHealGitHub(ctx, client, apiKey, ghToken, ghRepo, "Fixing Error: $filteredLog") }.start()
-        }
     }
 }
 return ans }
