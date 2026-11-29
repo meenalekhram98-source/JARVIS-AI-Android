@@ -7,7 +7,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.*
 
 object JarvisBrain {
-    const val activeModel = "gemini-2.5-flash"
+    const val activeModel = "gemini-flash-latest"
 
     fun callWithResearch(client: OkHttpClient, key: String, prompt: String, useSearch: Boolean = true): String {
         val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
