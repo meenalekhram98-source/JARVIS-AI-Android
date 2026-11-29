@@ -408,6 +408,7 @@ fun JarvisApp(onSpeak: (String) -> Unit, onStopSpeak: () -> Unit) {
     }
 
     fun sendQuery(query: String) {
+        if (!jarvisPowerOn) { Toast.makeText(context, "🔴 JARVIS Shutdown है — पहले Power ON करें", Toast.LENGTH_SHORT).show(); return }
         val qLow = query.trim().lowercase()
         val memPrefs = context.getSharedPreferences("jarvis_vault", android.content.Context.MODE_PRIVATE)
         if (qLow.startsWith("याद रखो") || qLow.startsWith("yad rakho") || qLow.startsWith("remember ")) {
@@ -537,6 +538,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
     }
 
     fun startVoiceRecognition() {
+        if (!jarvisPowerOn) return
         val sr = speechRecognizer ?: return
         onStopSpeak()
         try {
@@ -637,7 +639,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                             jarvisPowerOn = !jarvisPowerOn; context.getSharedPreferences("jarvis_prefs", 0).edit().putBoolean("power_on", jarvisPowerOn).apply()
                             if (!jarvisPowerOn) {
                                 
-                                OfflineBrainManager.shutdown()
+                                OfflineBrainManager.shutdown(); try { speechRecognizer?.stopListening(); speechRecognizer?.destroy() } catch (_: Exception) {}; isListening = false; onStopSpeak()
                                 Toast.makeText(context, "🔴 JARVIS Powered OFF (RAM Freed)", Toast.LENGTH_SHORT).show()
                             } else {
                                 Toast.makeText(context, "🟢 JARVIS Systems Online", Toast.LENGTH_SHORT).show()
