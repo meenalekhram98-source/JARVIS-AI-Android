@@ -1372,6 +1372,18 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
     }
 
     var lastError = ""
+                try {
+                    val cfBody = JSONObject().put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", systemInstruction)).put(JSONObject().put("role", "user").put("content", userMessage))).toString().toRequestBody("application/json".toMediaType())
+                    val cfRes = client.newCall(Request.Builder().url("https://tiny-water-014c.meenalekhram98.workers.dev").post(cfBody).build()).execute()
+                    val cfRaw = cfRes.body?.string() ?: ""; cfRes.close()
+                    val cfReply = if (cfRaw.trim().startsWith("{")) JSONObject(cfRaw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: "" else ""
+                    if (cfRes.isSuccessful && cfReply.isNotBlank()) {
+                        val (cleanReply, selfCodeTask) = applyAllTags(context, prefs, cfReply, learnedFacts, learnedSkills)
+                        prefs.edit().putString("recent_chat", (recentHistory + "\nUser: $userMessage\nJARVIS: $cleanReply").takeLast(4000)).apply()
+                        if (selfCodeTask != null) { withContext(Dispatchers.Main) { onProgress(cleanReply) }; return@withContext selfCodeAndHealGitHub(cleanKey, githubToken, selfCodeTask, onProgress) }
+                        return@withContext cleanReply
+                    }
+                } catch (e: Exception) { lastError = e.localizedMessage ?: "CF Retry" }
     for (model in modelsToTry) {
                     if (lastError.contains("429")) break
         try {
