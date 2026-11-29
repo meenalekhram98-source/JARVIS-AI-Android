@@ -1325,7 +1325,7 @@ suspend fun askGemini(
         val effectiveKey = if (useOr) orKey else apiKey.ifBlank { orKey }
         return@withContext selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, targetFile, userMessage, onProgress)
     }
-    val cleanKey = apiKey.trim()
+    val cleanKey = apiKey.trim().ifBlank { "cf-free" }
     val prefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
     val learnedFacts = prefs.getString("learned_facts", "") ?: ""
     val learnedSkills = prefs.getString("learned_skills", "") ?: ""
