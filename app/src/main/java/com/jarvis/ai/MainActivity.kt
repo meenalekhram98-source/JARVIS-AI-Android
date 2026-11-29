@@ -752,7 +752,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                 }
             }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconButton(onClick = { imgPicker.launch("image/*") }, modifier = Modifier.size(44.dp).background(hudAccent.copy(alpha = 0.25f), CircleShape)) { Icon(Icons.Default.Add, contentDescription = "Camera", tint = Color.White) }
+                        IconButton(onClick = { imgPicker.launch("image/*") }, modifier = Modifier.size(44.dp).background(hudAccent.copy(alpha = 0.25f), CircleShape)) { Icon(androidx.compose.material.icons.filled.Add, contentDescription = "Camera", tint = Color.White) }
                     OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
