@@ -124,6 +124,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
     val scope = rememberCoroutineScope(); val listState = rememberLazyListState()
     var ghToken by remember { mutableStateOf(prefs.getString("gh_token", "") ?: "") }
     var isSelfCodeMode by remember { mutableStateOf(false) }
+    var isShutdown by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_on", true)) }
     var input by remember { mutableStateOf("") }; var isLoading by remember { mutableStateOf(false) }
@@ -159,12 +160,12 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                 IconButton(onClick = { voiceEnabled = !voiceEnabled; prefs.edit().putBoolean("voice_on", voiceEnabled).apply() }, modifier = Modifier.size(32.dp)) { Text(if (voiceEnabled) "◉" else "◌", color = if (voiceEnabled) cyan else Color.Gray, fontSize = 20.sp) }
                 IconButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, modifier = Modifier.size(32.dp)) { Text("↓", color = cyan, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 IconButton(onClick = { showSettings = true }, modifier = Modifier.size(32.dp)) { Text("⚙", color = cyan, fontSize = 20.sp) }
-                Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); onPowerOff() }, contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); isShutdown = !isShutdown; addAndSave(ChatMsg("SYSTEM", if (isShutdown) "JARVIS Shutdown." else "JARVIS Online.", false)) }, contentAlignment = Alignment.Center) {
                     Text("⏻", color = Color(0xFFFF1744), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){QuantumSphere(isLoading)}
+        Box(Modifier.weight(1f).fillMaxWidth()){if (isShutdown) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("JARVIS OFFLINE", color = Color(0xFFFF1744), fontFamily = FontFamily.Monospace) } } else { Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){QuantumSphere(isLoading)}
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { msg ->
                 val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
@@ -177,6 +178,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                     }
                 }
             }
+        }
         }
         }
         VoiceWave(isLoading)
