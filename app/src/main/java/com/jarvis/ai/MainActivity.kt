@@ -1334,11 +1334,6 @@ suspend fun askGemini(
     val client = OkHttpClient.Builder().connectTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
     val preferOr = (prefs.getString("primary_engine", "GEMINI") == "OPENROUTER") && (prefs.getString("openrouter_api_key", "")?.isNotBlank() == true)
         val modelsToTry = emptyList<String>()
-        customModel,
-        "gemini-flash-latest",
-        "gemini-flash-latest",
-        "gemini-2.5-pro"
-    ).distinct()
 
     val ownerIdentity = """
         Your creator and owner (malik) is Lekhram Meena (लेखराम मीना). Always address him respectfully as 'लेखराम जी' or 'सर'.
