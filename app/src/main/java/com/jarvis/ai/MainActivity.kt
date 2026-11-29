@@ -1,5 +1,6 @@
 package com.jarvis.ai
 import android.Manifest
+import android.app.Activity
 import android.content.*
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -8,16 +9,19 @@ import android.speech.*
 import android.speech.tts.TextToSpeech
 import android.util.Base64
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
@@ -26,169 +30,194 @@ import kotlinx.coroutines.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
+import org.json.*
 import java.io.File
 import java.util.Locale
+import kotlin.math.*
 data class ChatMsg(val sender: String, val text: String, val isUser: Boolean)
-
+fun saveMsgs(p: SharedPreferences, list: List<ChatMsg>) {
+    val arr = JSONArray()
+    list.takeLast(60).forEach { arr.put(JSONObject().put("s", it.sender).put("t", it.text).put("u", it.isUser)) }
+    p.edit().putString("chat_hist", arr.toString()).commit()
+}
+fun loadMsgs(p: SharedPreferences): List<ChatMsg> {
+    val raw = p.getString("chat_hist", null) ?: return listOf(ChatMsg("JARVIS", "Quantum Neural Core Online Sir.", false))
+    return try {
+        val arr = JSONArray(raw)
+        (0 until arr.length()).map { i -> val o = arr.getJSONObject(i); ChatMsg(o.getString("s"), o.getString("t"), o.getBoolean("u")) }
+    } catch (_: Exception) { listOf(ChatMsg("JARVIS", "Quantum Neural Core Online Sir.", false)) }
+}
 class MainActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
     private var sr: SpeechRecognizer? = null
-        override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val p = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-                if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            p.launch(Manifest.permission.RECORD_AUDIO)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) p.launch(Manifest.permission.RECORD_AUDIO)
+        tts = TextToSpeech(this) { if (it == TextToSpeech.SUCCESS) tts?.language = Locale("hi", "IN") }
+        setContent { JarvisHudScreen(
+            onSpeak = { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, null) },
+            onStartListening = { cb ->
+                sr?.destroy()
+                sr = SpeechRecognizer.createSpeechRecognizer(this).apply {
+                    setRecognitionListener(object : RecognitionListener {
+                        override fun onReadyForSpeech(b: Bundle?) {}
+                        override fun onBeginningOfSpeech() {}
+                        override fun onRmsChanged(r: Float) {}
+                        override fun onBufferReceived(b: ByteArray?) {}
+                        override fun onEndOfSpeech() {}
+                        override fun onError(e: Int) {}
+                        override fun onPartialResults(b: Bundle?) {}
+                        override fun onEvent(t: Int, b: Bundle?) {}
+                        override fun onResults(r: Bundle?) { r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotBlank()) cb(it) } }
+                    })
+                    startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN") })
                 }
-                        tts = TextToSpeech(this) { if (it == TextToSpeech.SUCCESS) tts?.language = Locale("hi", "IN") }
-        setContent {
-            JarvisHudScreen(
-                                onSpeak = { t -> tts?.speak(t.take(400), TextToSpeech.QUEUE_FLUSH, null, "TTS") },
-                onStartListening = { cb -> startVoice(cb) }
-            )
-        }
-        }
-            private fun startVoice(cb: (String) -> Unit) {
-        sr?.destroy()
-        sr = SpeechRecognizer.createSpeechRecognizer(this).apply {
-            setRecognitionListener(object : RecognitionListener {
-                                override fun onReadyForSpeech(b: Bundle?) {}
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(r: Float) {}
-                override fun onBufferReceived(b: ByteArray?) {}
-                                override fun onEndOfSpeech() {}
-                override fun onError(e: Int) {}
-                override fun onPartialResults(b: Bundle?) {}
-                override fun onEvent(t: Int, b: Bundle?) {}
-                                override fun onResults(r: Bundle?) {
-                    r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotBlank()) cb(it) }
-                }
-            })
-        }
-                sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-        })
+            },
+            onPowerOff = {
+                try { tts?.stop(); tts?.shutdown(); tts = null } catch (_: Exception) {}
+                try { sr?.cancel(); sr?.destroy(); sr = null } catch (_: Exception) {}
+                finishAndRemoveTask()
             }
-                override fun onDestroy() { tts?.shutdown(); sr?.destroy(); super.onDestroy() }
+        ) }
+    }
+    override fun onDestroy() { try { tts?.shutdown(); sr?.destroy() } catch (_: Exception) {}; super.onDestroy() }
 }
-
 @Composable
-fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Unit) -> Unit) {
-        val context = LocalContext.current
+fun QuantumSphere(active: Boolean) {
+    val inf = rememberInfiniteTransition(label = "q")
+    val rot by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(if (active) 3500 else 12000, easing = LinearEasing)), label = "r")
+    val pulse by inf.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(if (active) 600 else 1800), RepeatMode.Reverse), label = "p")
+    Canvas(modifier = Modifier.size(165.dp)) {
+        val c = center; val rad = size.minDimension * 0.42f * pulse
+        drawCircle(Brush.radialGradient(listOf(Color(0x5500F0FF), Color(0x228B5CF6), Color.Transparent)), rad * 1.25f, c)
+        val pts = mutableListOf<Offset>()
+        for (i in 0 until 42) {
+            val phi = acos(1 - 2.0 * (i + 0.5) / 42.0); val th = PI * (1 + sqrt(5.0)) * i + Math.toRadians(rot.toDouble())
+            val x = (rad * sin(phi) * cos(th)).toFloat(); val y = (rad * cos(phi)).toFloat(); val z = sin(phi) * sin(th)
+            val p = Offset(c.x + x, c.y + y); pts.add(p)
+            drawCircle(if (z > 0) Color(0xFF00F0FF) else Color(0xFF9333EA), if (z > 0) 3.2.dp.toPx() else 1.8.dp.toPx(), p)
+        }
+        for (i in pts.indices) for (j in i + 1 until pts.size) {
+            val d = (pts[i] - pts[j]).getDistance()
+            if (d < rad * 0.58f) drawLine(Color(0xFF38BDF8).copy(alpha = (1f - d / (rad * 0.58f)) * 0.45f), pts[i], pts[j], 1.dp.toPx())
+        }
+    }
+}
+@Composable
+fun VoiceWave(active: Boolean) {
+    val inf = rememberInfiniteTransition(label = "w")
+    val ph by inf.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "ph")
+    Canvas(modifier = Modifier.fillMaxWidth().height(26.dp)) {
+        val bars = 36; val step = size.width / bars
+        for (i in 0 until bars) {
+            val amp = if (active) (0.3f + 0.7f * abs(sin(ph + i * 0.45f))) else (0.12f + 0.15f * abs(sin(ph * 0.5f + i * 0.3f)))
+            val h = size.height * amp; val x = i * step + step / 2f
+            val col = if (i % 2 == 0) Color(0xFF00F0FF) else Color(0xFFA855F7)
+            drawLine(col, Offset(x, size.height / 2f - h / 2f), Offset(x, size.height / 2f + h / 2f), 2.5.dp.toPx())
+        }
+    }
+}
+@Composable
+fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Unit) -> Unit, onPowerOff: () -> Unit) {
+    val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE) }
-    val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
-        var ghToken by remember { mutableStateOf(prefs.getString("gh_token", "") ?: "") }
+    val scope = rememberCoroutineScope(); val listState = rememberLazyListState()
+    var ghToken by remember { mutableStateOf(prefs.getString("gh_token", "") ?: "") }
     var isSelfCodeMode by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-        var voiceEnabled by remember { mutableStateOf(true) }
-    var input by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-        val messages = remember {
-        mutableStateListOf(ChatMsg("JARVIS", "System Online Sir. Cloudflare Neural Core active.", false))
-        }
-            val cyan = Color(0xFF00F0FF)
-    val bgDark = Color(0xFF060B14)
-    val cardDark = Color(0xFF0D1726)
-        LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
-        }
-            Column(modifier = Modifier.fillMaxSize().background(bgDark).padding(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().border(1.dp, cyan.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                            .background(cardDark, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-                        Column {
-                Text("J.A.R.V.I.S", color = cyan, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
-                Text(
-                                        if (isSelfCodeMode) "MODE: SELF-CODE" else "MODE: AI BRAIN (CF)",
-                    color = if (isSelfCodeMode) Color(0xFFFFB800) else Color(0xFF00FF88),
-                    fontSize = 11.sp, fontFamily = FontFamily.Monospace
-                )
-                        }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { isSelfCodeMode = !isSelfCodeMode }) { Text("⇄", color = cyan, fontSize = 18.sp) }
-                                TextButton(onClick = { voiceEnabled = !voiceEnabled }) { Text(if (voiceEnabled) "🔊" else "🔇", fontSize = 16.sp) }
-                TextButton(onClick = {
-                    scope.launch {
-                                                messages.add(ChatMsg("SYSTEM", "Latest APK check ho raha hai...", false))
-                        messages.add(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false))
-                    }
-                }) { Text("⬇️", fontSize = 16.sp) }
-                                TextButton(onClick = { showSettings = true }) { Text("⚙️", fontSize = 16.sp) }
+    var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_on", true)) }
+    var input by remember { mutableStateOf("") }; var isLoading by remember { mutableStateOf(false) }
+    val messages = remember { mutableStateListOf<ChatMsg>().apply { addAll(loadMsgs(prefs)) } }
+    val cyan = Color(0xFF00F0FF); val bgDark = Color(0xFF04070D); val cardDark = Color(0xFF0B111E)
+    fun addAndSave(m: ChatMsg) { messages.add(m); saveMsgs(prefs, messages) }
+    val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let {
+            val q = input.ifBlank { "Is photo ka analysis karein" }; input = ""
+            addAndSave(ChatMsg("YOU [📷]", q, true)); isLoading = true
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    try {
+                        val b = context.contentResolver.openInputStream(it)?.readBytes() ?: byteArrayOf()
+                        val b64 = Base64.encodeToString(b, Base64.NO_WRAP).take(2000)
+                        AiEngine.askCloudflare("User uploaded an image (base64 prefix: $b64). User question: $q")
+                    } catch (e: Exception) { "Photo Error: ${e.message}" }
+                }
+                isLoading = false; addAndSave(ChatMsg("JARVIS", res, false))
+                if (voiceEnabled) onSpeak(res)
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
-                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    }
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1) }
+    Column(modifier = Modifier.fillMaxSize().background(bgDark).padding(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().border(1.dp, cyan.copy(0.4f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text("J.A.R.V.I.S", color = cyan, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
+                Text(if (isSelfCodeMode) "SELF-CODE MODE" else "QUANTUM CORE (CF)", color = if (isSelfCodeMode) Color(0xFFFFB800) else Color(0xFF00FF88), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { isSelfCodeMode = !isSelfCodeMode }, contentPadding = PaddingValues(4.dp)) { Text("⇄", color = cyan, fontSize = 18.sp) }
+                TextButton(onClick = { voiceEnabled = !voiceEnabled; prefs.edit().putBoolean("voice_on", voiceEnabled).apply() }, contentPadding = PaddingValues(4.dp)) { Text(if (voiceEnabled) "🔊" else "🔇", fontSize = 16.sp) }
+                TextButton(onClick = { scope.launch { addAndSave(ChatMsg("SYSTEM", "Update check...", false)); addAndSave(ChatMsg("SYSTEM", downloadAndInstallApk(context, ghToken), false)) } }, contentPadding = PaddingValues(4.dp)) { Text("⬇️", fontSize = 16.sp) }
+                TextButton(onClick = { showSettings = true }, contentPadding = PaddingValues(4.dp)) { Text("⚙️", fontSize = 16.sp) }
+                Box(modifier = Modifier.size(34.dp).clip(CircleShape).background(Color(0x33FF1744)).border(1.5.dp, Color(0xFFFF1744), CircleShape).clickable { saveMsgs(prefs, messages); onPowerOff() }, contentAlignment = Alignment.Center) {
+                    Text("⏻", color = Color(0xFFFF1744), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+        }
+        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) { QuantumSphere(isLoading) }
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { msg ->
-                                val align = if (msg.isUser) Alignment.End else Alignment.Start
-                val borderCol = if (msg.isUser) Color(0xFF3B82F6) else cyan.copy(alpha = 0.6f)
-                                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = align) {
-                    Box(modifier = Modifier.widthIn(max = 310.dp).border(1.dp, borderCol, RoundedCornerShape(12.dp))
-                                            .background(cardDark, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
+                    Box(modifier = Modifier.widthIn(max = 310.dp).border(1.dp, bCol, RoundedCornerShape(12.dp)).background(cardDark, RoundedCornerShape(12.dp)).padding(10.dp)) {
                         Column {
-                            Text(msg.sender, color = borderCol, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                                                        Spacer(modifier = Modifier.height(2.dp))
+                            Text(msg.sender, color = bCol, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                             Text(msg.text, color = Color.White, fontSize = 14.sp)
                         }
                     }
                 }
             }
-                }
-                        if (isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = cyan)
-        Spacer(modifier = Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(
-                                value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f),
-                placeholder = { Text(if (isSelfCodeMode) "Code update likhein..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 13.sp) },
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(alpha = 0.4f)),
-                singleLine = true
-            )
-                        IconButton(onClick = { onStartListening { spoken -> input = spoken } }) { Text("🎙️", fontSize = 20.sp) }
-            Button(
-                onClick = {
-                                        val prompt = input.trim()
-                    if (prompt.isEmpty() || isLoading) return@Button
-                    input = ""
-                    messages.add(ChatMsg("YOU", prompt, true))
-                                        isLoading = true
-                    scope.launch {
-                        val reply = withContext(Dispatchers.IO) {
-                            if (isSelfCodeMode) executeSelfHeal(prompt, ghToken)
-                                                        else try { AiEngine.askCloudflare(prompt) } catch (e: Exception) { "Network Error: ${e.message}" }
-                        }
-                        isLoading = false
-                                                messages.add(ChatMsg("JARVIS", reply, false))
-                        if (voiceEnabled && !isSelfCodeMode) onSpeak(reply)
-                    }
-                },
-                                colors = ButtonDefaults.buttonColors(containerColor = cyan)
-            ) { Text("➤", color = Color.Black, fontWeight = FontWeight.Bold) }
         }
+EOFcat << 'EOF' >> app/src/main/java/com/jarvis/ai/MainActivity.kt
+        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) { QuantumSphere(isLoading) }
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(messages) { msg ->
+                val bCol = if (msg.isUser) Color(0xFF8B5CF6) else cyan.copy(0.6f)
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start) {
+                    Box(modifier = Modifier.widthIn(max = 310.dp).border(1.dp, bCol, RoundedCornerShape(12.dp)).background(cardDark, RoundedCornerShape(12.dp)).padding(10.dp)) {
+                        Column {
+                            Text(msg.sender, color = bCol, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            Text(msg.text, color = Color.White, fontSize = 14.sp)
+                        }
+                    }
+                }
             }
-                if (showSettings) {
-        AlertDialog(
-            onDismissRequest = { showSettings = false }, containerColor = cardDark,
-            title = { Text("JARVIS Settings", color = cyan) },
-                        text = {
+        }
+        VoiceWave(isLoading)
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconButton(onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("📷", fontSize = 19.sp) }
+            OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
+            IconButton(onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎤", fontSize = 19.sp) }
+            Button(onClick = {
+                val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
+                input = ""; addAndSave(ChatMsg("YOU", prompt, true)); isLoading = true
+                scope.launch {
+                    val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) executeSelfHeal(prompt, ghToken) else try { AiEngine.askCloudflare(prompt) } catch (e: Exception) { "Error: ${e.message}" } }
+                    isLoading = false; addAndSave(ChatMsg("JARVIS", reply, false))
+                    if (voiceEnabled && !isSelfCodeMode) onSpeak(reply)
+                }
+            }, shape = CircleShape, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(42.dp), colors = ButtonDefaults.buttonColors(containerColor = cyan)) { Text("➤", color = Color.Black, fontWeight = FontWeight.Bold) }
+        }
+        if (showSettings) {
+            AlertDialog(onDismissRequest = { showSettings = false }, containerColor = cardDark, title = { Text("JARVIS Settings", color = cyan) }, text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("AI Engine: Cloudflare Neural Core (Active)", color = Color(0xFF00FF88), fontSize = 12.sp)
-                                        OutlinedTextField(
-                        value = ghToken, onValueChange = { ghToken = it },
-                        label = { Text("GitHub PAT (Sirf Self-Code ke liye)", color = Color.Gray) },
-                                                                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
-                    )
+                    Text("Quantum Neural Core: Active", color = Color(0xFF00FF88), fontSize = 12.sp)
+                    OutlinedTextField(value = ghToken, onValueChange = { ghToken = it }, label = { Text("GitHub PAT", color = Color.Gray) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
+                    TextButton(onClick = { messages.clear(); saveMsgs(prefs, messages); showSettings = false }) { Text("Clear Chat Memory", color = Color(0xFFFF1744)) }
                 }
-            },
-                        confirmButton = {
-                Button(onClick = { prefs.edit().putString("gh_token", ghToken.trim()).apply(); showSettings = false }, colors = ButtonDefaults.buttonColors(containerColor = cyan)) {
-                                        Text("Save", color = Color.Black)
-                }
-            }
-        )
+            }, confirmButton = { Button(onClick = { prefs.edit().putString("gh_token", ghToken.trim()).apply(); showSettings = false }, colors = ButtonDefaults.buttonColors(containerColor = cyan)) { Text("Save", color = Color.Black) } })
+        }
     }
 }
 fun executeSelfHeal(instruction: String, ghToken: String): String {
