@@ -1043,7 +1043,7 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
             for (m in (listOf(customModel) + discovered + listOf("gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-latest")).filter { it.isNotBlank() && !it.contains("/") }.distinct()) {
             try {
                 val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).put("generationConfig", JSONObject().put("temperature", 0.15).put("maxOutputTokens", 16384).put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
-                val r = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k").post(b.toString().toRequestBody("application/json".toMediaType())).build()
+                val r = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/${m.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$k").post(b.toString().toRequestBody("application/json".toMediaType())).build()
                 client.newCall(r).execute().use { res ->
                     val s = res.body?.string() ?: ""
                     if (res.isSuccessful) {
@@ -1374,7 +1374,7 @@ val modelsToTry = if (cleanKey.isBlank() || preferOr) emptyList() else listOf(
     var lastError = ""
     for (model in modelsToTry) {
         try {
-            val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$cleanKey"
+            val url = "https://generativelanguage.googleapis.com/v1beta/models/${model.replace("1.5-pro", "flash-latest").replace("1.5-flash", "flash-latest").replace("2.0-flash", "flash-latest")}:generateContent?key=$cleanKey"
             val jsonBody = JSONObject().apply {
                 put("system_instruction", JSONObject().apply { put("parts", JSONArray().put(JSONObject().put("text", systemInstruction))) })
                 val vP = context.getSharedPreferences("jarvis_vault", android.content.Context.MODE_PRIVATE)
