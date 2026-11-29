@@ -41,10 +41,14 @@ val updatedChat = (rc + " | U:$q -> J:$ans").split(" | ").takeLast(12).joinToStr
 pr.edit().putString("recent_chat", updatedChat).apply()
 val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
 if (ghToken!!.isNotEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo!!, true) }.start() }
-if (ans.contains("API Error", true)) {
+if (ans.contains("API Error", true) || ans.contains("Network Error", true)) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
+        val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
+        if (!ghToken.isNullOrEmpty() && !ghRepo.isNullOrEmpty()) {
+            Thread { MainActivity.selfCodeAndHealGitHub(ctx, client, apiKey, ghToken, ghRepo, "Fixing API Error: $ans") }.start()
+        }
     }
 }
 return ans }
