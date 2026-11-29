@@ -94,23 +94,14 @@ fun QuantumSphere(active: Boolean) {
         drawCircle(Color(0x3300F0FF), rad * 0.98f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
         val pts = ArrayList<Pair<Offset, Double>>(105)
         for (i in 0 until 105) {
-            val phi = acos(1.0 - 2.0 * (i + 0.5) / 105.0)
-            val th = PI * (1.0 + sqrt(5.0)) * i + Math.toRadians(rot.toDouble())
-            val x = (rad * sin(phi) * cos(th)).toFloat(); val y = (rad * cos(phi)).toFloat(); val z = sin(phi) * sin(th)
-            pts.add(Offset(c.x + x, c.y + y) to z)
+            val phi = acos(1.0 - 2.0 * (i + 0.5) / 105.0); val th = PI * (1.0 + sqrt(5.0)) * i + Math.toRadians(rot.toDouble())
+            pts.add(Offset(c.x + (rad * sin(phi) * cos(th)).toFloat(), c.y + (rad * cos(phi)).toFloat()) to (sin(phi) * sin(th)))
         }
         for (i in pts.indices) for (j in i + 1 until pts.size) {
             val d = (pts[i].first - pts[j].first).getDistance()
-            if (d < rad * 0.36f) {
-                val al = (1f - d / (rad * 0.36f)) * 0.42f
-                val col = if ((i + j) % 3 == 0) Color(0xFFA855F7) else Color(0xFF00F0FF)
-                drawLine(col.copy(alpha = al), pts[i].first, pts[j].first, 0.8.dp.toPx())
-            }
+            if (d < rad * 0.36f) drawLine((if ((i + j) % 3 == 0) Color(0xFFA855F7) else Color(0xFF00F0FF)).copy(alpha = (1f - d / (rad * 0.36f)) * 0.42f), pts[i].first, pts[j].first, 0.8.dp.toPx())
         }
-        pts.forEach { (pt, z) ->
-            val col = if (z > 0.1) Color(0xFF00F0FF) else Color(0xFFA855F7)
-            drawCircle(col.copy(alpha = if (z > 0) 0.95f else 0.45f), if (z > 0) 2.1.dp.toPx() else 1.2.dp.toPx(), pt)
-        }
+        pts.forEach { (pt, z) -> drawCircle((if (z > 0.1) Color(0xFF00F0FF) else Color(0xFFA855F7)).copy(alpha = if (z > 0) 0.95f else 0.45f), if (z > 0) 2.1.dp.toPx() else 1.2.dp.toPx(), pt) }
     }
 }
 @Composable
@@ -118,15 +109,10 @@ fun VoiceWave(active: Boolean) {
     val inf = rememberInfiniteTransition(label = "w")
     val ph by inf.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "ph")
     Canvas(modifier = Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 8.dp)) {
-        val mid = size.height / 2f; val w = size.width
-        val path = Path().apply { moveTo(0f, mid) }
-        val steps = 90
-        for (i in 0..steps) {
-            val x = w * i / steps
-            val env = sin(PI * i / steps).toFloat().pow(1.6f)
-            val amp = (if (active) 0.85f else 0.32f) * mid * env
-            val y = mid + sin(ph + i * 0.35f) * amp * cos(i * 0.12f)
-            path.lineTo(x, y)
+        val mid = size.height / 2f; val w = size.width; val path = Path().apply { moveTo(0f, mid) }
+        for (i in 0..90) {
+            val env = sin(PI * i / 90).toFloat().pow(1.6f)
+            path.lineTo(w * i / 90, mid + sin(ph + i * 0.35f) * (if (active) 0.85f else 0.32f) * mid * env * cos(i * 0.12f))
         }
         drawPath(path, Brush.horizontalGradient(listOf(Color(0xFF00F0FF), Color(0xFF38BDF8), Color(0xFFA855F7), Color(0xFFEC4899))), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()))
     }
