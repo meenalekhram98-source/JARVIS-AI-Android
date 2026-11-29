@@ -37,7 +37,15 @@ val raw = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$l
 Regex("FACT_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !fc.contains(it)) pr.edit().putString("vault_facts", (fc + "; " + it).takeLast(1500)).apply() }
 Regex("LESSON_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !ls.contains(it)) pr.edit().putString("lessons_learned", (ls + "; " + it).takeLast(1500)).apply() }
 val ans = raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(Regex("(FACT|LESSON)_SAVE:.*"), "").replace("**", "").trim()
-pr.edit().putString("recent_chat", (rc + " | U:$q -> J:$ans").takeLast(900)).apply(); return ans }
+pr.edit().putString("recent_chat", (rc + " | U:$q -> J:$ans").takeLast(900)).apply()
+if (ans.contains("API Error", true)) {
+    val lastFix = pr.getString("last_auto_fix", "")
+    if (lastFix != ans) {
+        pr.edit().putString("last_auto_fix", ans).apply()
+        kotlin.concurrent.thread { JarvisHealer.selfCodeAndHealGitHub(ctx, client, apiKey, "Fixing: $ans") }
+    }
+}
+return ans }
 fun syncConfig(ctx: Context, client: OkHttpClient) {
     val url = "https://raw.githubusercontent.com/user/repo/main/jarvis_config.json"
     try {
