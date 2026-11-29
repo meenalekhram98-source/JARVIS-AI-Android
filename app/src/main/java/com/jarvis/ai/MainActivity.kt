@@ -1,5 +1,5 @@
-import androidx.compose.ui.text.font.FontFamily
 package com.jarvis.ai
+import androidx.compose.ui.text.font.FontFamily
 import android.telephony.*
 import kotlinx.coroutines.*
 
@@ -148,6 +148,7 @@ object OfflineBrainManager {
     }
 }
 
+var cardBg = Color(0xFF0D1E32)
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
@@ -587,7 +588,6 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
     val cyan = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF7C4DFF); "TERMINAL" -> Color(0xFF00E676); else -> Color(0xFF45E6FF) }
     val cardBg = when (uiStyle) { "GLASS_MODERN" -> Color(0xFF191F2E); "TERMINAL" -> Color(0xFF081208); else -> cardBg }
     val hudShape: androidx.compose.ui.graphics.Shape = when (uiStyle) { "GLASS_MODERN" -> RoundedCornerShape(20.dp); "TERMINAL" -> RoundedCornerShape(0.dp); else -> CutCornerShape(8.dp) }
-    val hudFont = if (uiStyle == "TERMINAL") FontFamily.Monospace else FontFamily.Default
 
     Surface(modifier = Modifier.fillMaxSize(), color = background) {
         Column(
@@ -1133,7 +1133,8 @@ $snippet"""
                     }
                 }
             }
-            val updatedCode = if (patchCount > 0) patched else if (aiOut.contains("package com.jarvis.ai") && aiOut.length > 5000) aiOut else ""
+            val updatedCode = if (patchCount > 0) patched else if (aiOut.contains("package com.jarvis.ai
+import androidx.compose.ui.text.font.FontFamily") && aiOut.length > 5000) aiOut else ""
 
         if (updatedCode.isBlank() || !isBalancedCode(updatedCode)) {
             return@withContext "❌ कोड पैच विफल (aiLen=${aiOut.length}, patches=$patchCount, bal=${if (updatedCode.isNotBlank()) isBalancedCode(updatedCode) else false}): ${aiOut.take(180)}"
