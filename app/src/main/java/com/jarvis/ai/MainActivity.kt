@@ -736,20 +736,20 @@ Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { sele
                             .background(Color(0xFF0F2338), hudShape)
                             .border(1.dp, hudAccent.copy(alpha = 0.5f), hudShape)
                             .clickable { if (chipCmd == "UNDO_LAST_BUILD") {
-    messages.add(ChatMessage("⏪ Pichhla working build restore kar raha hoon...", false))
+    messages.add(ChatMessage("⏪ Pichhla build restore kar raha hoon...", false))
     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
         try {
+            val c = okhttp3.OkHttpClient()
             val u = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/commits?path=app/src/main/java/com/jarvis/ai/MainActivity.kt&per_page=2"
-            val req = okhttp3.Request.Builder().url(u).header("Authorization", "Bearer $githubToken").header("User-Agent", "J").build()
-            val arr = org.json.JSONArray(okhttp3.OkHttpClient().newCall(req).execute().body!!.string())
-            val prevSha = arr.getJSONObject(1).getString("sha")
+            val arr = org.json.JSONArray(c.newCall(okhttp3.Request.Builder().url(u).header("Authorization", "Bearer $githubToken").header("User-Agent", "J").build()).execute().body!!.string())
+            val prev = arr.getJSONObject(1).getString("sha")
             val fUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/contents/app/src/main/java/com/jarvis/ai/MainActivity.kt"
-            val cur = org.json.JSONObject(okhttp3.OkHttpClient().newCall(okhttp3.Request.Builder().url(fUrl).header("Authorization", "Bearer $githubToken").header("User-Agent", "J").build()).execute().body!!.string())
-            val old = org.json.JSONObject(okhttp3.OkHttpClient().newCall(okhttp3.Request.Builder().url("$fUrl?ref=$prevSha").header("Authorization", "Bearer $githubToken").header("User-Agent", "J").build()).execute().body!!.string())
-            val body = org.json.JSONObject().put("message", "Rollback to $prevSha").put("content", old.getString("content")).put("sha", cur.getString("sha")).toString()
-            val put = okhttp3.Request.Builder().url(fUrl).header("Authorization", "Bearer $githubToken").header("User-Agent", "J").put(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json"), body)).build()
-            val code = okhttp3.OkHttpClient().newCall(put).execute().code()
-            messages.add(ChatMessage(if (code == 200) "✅ Rollback Done! 70 sec mein Download (⬇️) dabakar purana APK install karein." else "❌ Rollback Error: $code", false))
+            val cur = org.json.JSONObject(c.newCall(okhttp3.Request.Builder().url(fUrl).header("Authorization", "Bearer $githubToken").header("User-Agent", "J").build()).execute().body!!.string())
+            val old = org.json.JSONObject(c.newCall(okhttp3.Request.Builder().url("$fUrl?ref=$prev").header("Authorization", "Bearer $githubToken").header("User-Agent", "J").build()).execute().body!!.string())
+            val body = org.json.JSONObject().put("message", "Rollback to $prev").put("content", old.getString("content")).put("sha", cur.getString("sha")).toString()
+            val put = okhttp3.Request.Builder().url(fUrl).header("Authorization", "Bearer $githubToken").header("User-Agent", "J").put(okhttp3.RequestBody.create("application/json".toMediaType(), body)).build()
+            val code = c.newCall(put).execute().code
+            messages.add(ChatMessage(if (code == 200) "✅ Rollback Done! 70s baad Download (⬇️) se APK update karein." else "❌ Error: $code", false))
         } catch (e: Exception) { messages.add(ChatMessage("❌ Error: ${e.message}", false)) }
     }
 } else { sendQuery(chipCmd) } }
