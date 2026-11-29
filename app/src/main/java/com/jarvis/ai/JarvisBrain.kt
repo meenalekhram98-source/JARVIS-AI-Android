@@ -7,12 +7,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.*
 
 object JarvisBrain {
+    const val activeModel = "gemini-2.0-flash-lite"
+
     fun callWithResearch(client: OkHttpClient, key: String, prompt: String, useSearch: Boolean = true): String {
         val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
         if (useSearch) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
         var lastErr = ""
-        for (m in listOf("gemini-2.0-flash-exp", "gemini-1.5-flash")) {
+        for (m in listOf(activeModel, "gemini-1.5-flash")) {
             val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${key.trim()}")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()
             try {
