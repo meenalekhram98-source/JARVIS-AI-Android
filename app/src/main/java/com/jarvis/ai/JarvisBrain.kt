@@ -41,10 +41,13 @@ val updatedChat = (rc + " | U:$q -> J:$ans").split(" | ").takeLast(12).joinToStr
 pr.edit().putString("recent_chat", updatedChat).apply()
 val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
 if (ghToken!!.isNotEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo!!, true) }.start() }
-if (ans.contains("API Error", true) && !ans.contains("429") && !ans.contains("503")) {
+if (ans.contains("API Error", true) && ans.contains("429")) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
+        Thread.sleep(1000) // wait for 1 second before retrying
+        val retryAns = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q", false)
+        return retryAns
     }
 }
 return ans }
