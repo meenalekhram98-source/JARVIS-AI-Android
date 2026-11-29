@@ -1040,13 +1040,6 @@ suspend fun callLLMCodeWriter(client: OkHttpClient, apiKey: String, customModel:
     "API_ERR:$err"
 }
 
-suspend fun selfHealFromError(err: String) {
-    val msg = "Fix this error automatically without breaking UI: $err"
-    val res = selfCodeAndHealGitHub(effectiveKey, githubToken, customModel, "app/src/main/java/com/jarvis/ai/MainActivity.kt", msg) { status ->
-        messages.add(ChatMessage("🔧 $status", false))
-    }
-    messages.add(ChatMessage(res, false))
-}
 suspend fun selfCodeAndHealGitHub(
     apiKey: String,
     githubToken: String,
