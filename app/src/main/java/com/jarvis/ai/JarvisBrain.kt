@@ -67,6 +67,21 @@ fun syncCloudMemory(ctx: Context, client: OkHttpClient, token: String, repo: Str
     } catch (e: Exception) {}
 }
 
+fun undoLastBuild(ctx: Context, client: OkHttpClient, token: String, repo: String): String {
+    val path = "app/src/main/java/com/jarvis/ai/MainActivity.kt"
+    val baseUrl = "https://api.github.com/repos/$repo"
+    return try {
+        val commits = client.newCall(Request.Builder().url("$baseUrl/commits?path=$path").header("Authorization", "token $token").build()).execute().use { JSONArray(it.body?.string() ?: "[]") }
+        if (commits.length() < 2) return "Sir, pichhla version nahi mila."
+        val parentSha = commits.getJSONObject(1).getString("sha")
+        val oldContent = client.newCall(Request.Builder().url("$baseUrl/contents/$path?ref=$parentSha").header("Authorization", "token $token").build()).execute().use { JSONObject(it.body?.string() ?: "{}").getString("content") }
+        val currentSha = client.newCall(Request.Builder().url("$baseUrl/contents/$path").header("Authorization", "token $token").build()).execute().use { JSONObject(it.body?.string() ?: "{}").getString("sha") }
+        val body = JSONObject().put("message", "⏪ Undo Build: Restoring to $parentSha").put("content", oldContent).put("sha", currentSha)
+        val res = client.newCall(Request.Builder().url("$baseUrl/contents/$path").header("Authorization", "token $token").put(body.toString().toRequestBody("application/json".toMediaType())).build()).execute()
+        if (res.isSuccessful) "✅ Done Sir! MainActivity.kt ko pichhle commit par restore kar diya gaya hai." else "❌ Error: ${res.code}"
+    } catch (e: Exception) { "❌ Undo failed: ${e.message}" }
+}
+
 fun runAutonomousGoal(context: Context, client: OkHttpClient, key: String, goal: String, onProgress: (String) -> Unit): String {
         val prefs = context.getSharedPreferences("Jarvis_vault", Context.MODE_PRIVATE)
         val mem = prefs.getString("vault_facts", "") ?: ""
