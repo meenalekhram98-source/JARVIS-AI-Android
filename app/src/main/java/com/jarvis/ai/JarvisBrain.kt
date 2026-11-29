@@ -47,7 +47,8 @@ if (q.contains("Build #219", true) || ans.contains("API Error", true) || ans.con
         pr.edit().putString("last_auto_fix", ans).apply()
         val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
         if (!ghToken.isNullOrEmpty() && !ghRepo.isNullOrEmpty()) {
-            Thread { MainActivity.selfCodeAndHealGitHub(ctx, client, apiKey, ghToken, ghRepo, "Fixing API Error: $ans") }.start()
+            val filteredLog = ans.lines().let { l -> l.takeLast(40).filter { it.contains("e:", true) || it.contains("FAILURE:", true) }.ifEmpty { l.takeLast(20) }.joinToString("\n") }
+            Thread { MainActivity.selfCodeAndHealGitHub(ctx, client, apiKey, ghToken, ghRepo, "Fixing Error: $filteredLog") }.start()
         }
     }
 }
