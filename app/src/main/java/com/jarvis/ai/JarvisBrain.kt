@@ -37,7 +37,10 @@ val raw = callWithResearch(client, apiKey, "$sys Hr=$hr | Facts=$fc | Lessons=$l
 Regex("FACT_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !fc.contains(it)) pr.edit().putString("vault_facts", (fc + "; " + it).takeLast(1500)).apply() }
 Regex("LESSON_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !ls.contains(it)) pr.edit().putString("lessons_learned", (ls + "; " + it).takeLast(1500)).apply() }
 val ans = raw.replace(Regex("<thought>[\\s\\S]*?</thought>"), "").replace(Regex("(FACT|LESSON)_SAVE:.*"), "").replace("**", "").trim()
-pr.edit().putString("recent_chat", (rc + " | U:$q -> J:$ans").takeLast(900)).apply()
+val updatedChat = (rc + " | U:$q -> J:$ans").split(" | ").takeLast(12).joinToString(" | ")
+pr.edit().putString("recent_chat", updatedChat).apply()
+val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
+if (ghToken!!.isNotEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo!!, true) }.start() }
 if (ans.contains("API Error", true)) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
@@ -45,16 +48,20 @@ if (ans.contains("API Error", true)) {
     }
 }
 return ans }
-fun syncConfig(ctx: Context, client: OkHttpClient) {
-    val url = "https://raw.githubusercontent.com/user/repo/main/jarvis_config.json"
+fun syncCloudMemory(ctx: Context, client: OkHttpClient, token: String, repo: String, push: Boolean = false) {
+    val url = "https://api.github.com/repos/$repo/contents/jarvis_memory.json"
+    val pr = ctx.getSharedPreferences("Jarvis_vault", Context.MODE_PRIVATE)
     try {
-        client.newCall(Request.Builder().url(url).build()).execute().use { res ->
-            if (res.isSuccessful) {
-                val json = JSONObject(res.body?.string() ?: "{}")
-                ctx.getSharedPreferences("Jarvis_vault", Context.MODE_PRIVATE).edit()
-                    .putString("live_system_prompt", json.optString("system_prompt"))
-                    .putString("personality", json.optString("personality"))
-                    .putString("voice_id", json.optString("voice_id")).apply()
+        val currentSha = try { client.newCall(Request.Builder().url(url).header("Authorization", "token $token").build()).execute().use { JSONObject(it.body?.string() ?: "{}").optString("sha") } } catch(e: Exception) { null }
+        if (push) {
+            val data = JSONObject().put("facts", pr.getString("vault_facts", "")).put("lessons", pr.getString("lessons_learned", "")).put("chat", pr.getString("recent_chat", "")).put("prompt", pr.getString("live_system_prompt", ""))
+            val body = JSONObject().put("message", "Sync Memory").put("content", android.util.Base64.encodeToString(data.toString().toByteArray(), android.util.Base64.NO_WRAP)).apply { if (currentSha != null) put("sha", currentSha) }
+            client.newCall(Request.Builder().url(url).header("Authorization", "token $token").put(body.toString().toRequestBody("application/json".toMediaType())).build()).execute()
+        } else {
+            client.newCall(Request.Builder().url(url).header("Authorization", "token $token").build()).execute().use { res ->
+                val content = JSONObject(res.body?.string() ?: "{}").optString("content")
+                val json = JSONObject(String(android.util.Base64.decode(content, android.util.Base64.DEFAULT)))
+                pr.edit().putString("vault_facts", json.optString("facts")).putString("lessons_learned", json.optString("lessons")).putString("recent_chat", json.optString("chat")).putString("live_system_prompt", json.optString("prompt")).apply()
             }
         }
     } catch (e: Exception) {}
