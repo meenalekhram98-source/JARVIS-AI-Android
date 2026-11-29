@@ -994,6 +994,7 @@ suspend fun pushRawCodeToGitHub(
             }
         }
 
+        if (newCode.count { it == '{' } != newCode.count { it == '}' }) return@withContext "❌ Syntax Guard: Braces mismatch ({ vs }), push roka gaya!"
         val putBody = JSONObject().apply {
             put("message", "JARVIS Direct Push: $filePath")
             put("content", Base64.encodeToString(newCode.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
