@@ -1,4 +1,5 @@
 package com.jarvis.ai
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.ui.text.font.FontFamily
 import android.telephony.*
 import kotlinx.coroutines.*
@@ -752,7 +753,7 @@ if(false)try{val bm=context.getSystemService(Context.BATTERY_SERVICE) as android
                 }
             }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconButton(onClick = { imgPicker.launch("image/*") }, modifier = Modifier.size(44.dp).background(hudAccent.copy(alpha = 0.25f), CircleShape)) { Icon(Icons.Filled.Add, contentDescription = "Camera", tint = Color.White) }
+                        IconButton(onClick = { imgPicker.launch("image/*") }, modifier = Modifier.size(44.dp).background(hudAccent.copy(alpha = 0.25f), CircleShape)) { Icon(Icons.Default.Add, contentDescription = "Camera", tint = Color.White) }
                     OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
@@ -1136,7 +1137,8 @@ $snippet"""
                     }
                 }
             }
-            val updatedCode = if (patchCount > 0) patched else if (aiOut.contains("package com.jarvis.ai") && aiOut.length > 5000) aiOut else ""
+            val updatedCode = if (patchCount > 0) patched else if (aiOut.contains("package com.jarvis.ai
+import androidx.compose.material.icons.filled.Add") && aiOut.length > 5000) aiOut else ""
 
         if (updatedCode.isBlank() || !isBalancedCode(updatedCode)) {
             return@withContext "❌ कोड पैच विफल (aiLen=${aiOut.length}, patches=$patchCount, bal=${if (updatedCode.isNotBlank()) isBalancedCode(updatedCode) else false}): ${aiOut.take(180)}"
