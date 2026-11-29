@@ -14,7 +14,7 @@ object JarvisBrain {
             .put("generationConfig", JSONObject().put("temperature", 0.3).put("maxOutputTokens", 8192))
         if (useSearch) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
         var lastErr = ""
-        for (m in listOf(activeModel)) {
+        for (m in listOf("gemini-flash-latest", "gemini-2.5-pro", "gemini-2.0-flash")) {
             val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${key.trim()}")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()
             try {
@@ -41,7 +41,7 @@ val updatedChat = (rc + " | U:$q -> J:$ans").split(" | ").takeLast(12).joinToStr
 pr.edit().putString("recent_chat", updatedChat).apply()
 val ghToken = pr.getString("github_token", ""); val ghRepo = pr.getString("github_repo", "")
 if (ghToken!!.isNotEmpty()) { Thread { syncCloudMemory(ctx, client, ghToken, ghRepo!!, true) }.start() }
-if (ans.contains("API Error", true)) {
+if ((ans.contains("404") || ans.contains("400")) && ans.contains("API Error", true)) {
     val lastFix = pr.getString("last_auto_fix", "")
     if (lastFix != ans) {
         pr.edit().putString("last_auto_fix", ans).apply()
