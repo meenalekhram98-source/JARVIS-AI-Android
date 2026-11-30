@@ -199,7 +199,7 @@ fun handleDeviceCommand(context: Context, rawQuery: String): String? {
         }
     }
 
-    if (q.contains("call") || q.contains("कॉल") || q.contains("फोन लगा")) {
+    if (q.contains("call karo") || q.contains("call lagao") || q.contains("dial karo") || q.contains("phone lagao") || q.contains("कॉल करो") || q.contains("कॉल लगाओ") || q.contains("फोन लगाओ")) {
         val digits = rawQuery.filter { it.isDigit() }
         if (digits.length >= 10) {
             context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
