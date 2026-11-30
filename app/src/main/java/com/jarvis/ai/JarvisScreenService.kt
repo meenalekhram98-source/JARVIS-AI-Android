@@ -16,6 +16,11 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlinx.coroutines.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 
 class JarvisScreenService : AccessibilityService() {
@@ -149,17 +154,20 @@ class JarvisScreenService : AccessibilityService() {
         serviceScope.launch {
             val reply = withContext(Dispatchers.IO) {
                 try {
-                    val msgs = org.json.JSONArray()
-                        .put(org.json.JSONObject().put("role", "system").put("content", AiEngine.JARVIS_SYSTEM_PROMPT))
-                        .put(org.json.JSONObject().put("role", "user").put("content", "Reply strictly in Hinglish in 2-3 short clear lines. User ki mobile screen par abhi yeh dikh raha hai, samjhao kya chal raha hai:\n$screenContent"))
-                    val body = org.json.JSONObject().put("messages", msgs).put("max_tokens", 300).toString()
-                    val req = okhttp3.Request.Builder().url(AiEngine.CF_URL).post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json"), body)).build()
+                    val msgs = JSONArray()
+                        .put(JSONObject().put("role", "system").put("content", AiEngine.JARVIS_SYSTEM_PROMPT))
+                        .put(JSONObject().put("role", "user").put("content", "Reply strictly in Hinglish in 2-3 short clear lines. User ki mobile screen par abhi yeh dikh raha hai, samjhao kya chal raha hai:\n$screenContent"))
+                    val body = JSONObject().put("messages", msgs).put("max_tokens", 300).toString()
+                    val req = Request.Builder()
+                        .url(AiEngine.CF_URL)
+                        .post(body.toRequestBody("application/json".toMediaType()))
+                        .build()
                     AiEngine.client.newCall(req).execute().use { res ->
-                        val raw = res.body()?.string() ?: ""
-                        val j = org.json.JSONObject(raw)
+                        val raw = res.body?.string() ?: ""
+                        val j = JSONObject(raw)
                         j.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")?.takeIf { it.isNotBlank() }
                             ?: j.optString("response").takeIf { it.isNotBlank() }
-                            ?: "Screen padh li hai, par AI se saaf jawab nahi mila."
+                            ?: "स्क्रीन पढ़ ली है, पर जवाब साफ़ नहीं मिला।"
                     }
                 } catch (e: Exception) {
                     "Screen read error: ${e.message}"
