@@ -32,7 +32,7 @@ object AiEngine {
         val messages = JSONArray()
             .put(JSONObject().put("role", "system").put("content", "You are an expert Kotlin Android code editor. Output ONLY the exact requested patch format without any conversational text or explanations."))
             .put(JSONObject().put("role", "user").put("content", prompt))
-        val body = JSONObject().put("messages", messages).toString()
+        val body = JSONObject().put("messages", messages).put("max_tokens", 2048).put("temperature", 0.1).toString()
         val req = Request.Builder()
             .url(CF_URL)
             .post(body.toRequestBody("application/json".toMediaType()))

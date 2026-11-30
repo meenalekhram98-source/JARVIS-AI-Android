@@ -234,7 +234,7 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
                     return Pair(s, r)
                 }
 
-                val aiPrompt = "Modify $targetFile for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
+                val aiPrompt = "Modify $targetFile for: \"$instruction\". Rules: 1) No markdown backticks. 2) Keep SEARCH block short (only 2-4 exact lines from Code). 3) Reply ONLY in this exact format:\nSEARCH:\n<2-4 exact lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
                 val patchText = AiEngine.askCoder(aiPrompt)
                 var (searchPart, replacePart) = extractPatch(patchText)
                 if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila | AI Raw: ${patchText.take(180)}"
