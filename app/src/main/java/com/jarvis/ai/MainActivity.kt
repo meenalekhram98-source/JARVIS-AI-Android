@@ -237,7 +237,7 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
                 val aiPrompt = "Modify $targetFile for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
                 val patchText = AiEngine.askCoder(aiPrompt)
                 var (searchPart, replacePart) = extractPatch(patchText)
-                if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila"
+                if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila | AI Raw: ${patchText.take(180)}"
 
                 var (ok, resultOrMsg) = SelfHealManager.applySafePatch(currentCode, searchPart, replacePart)
                 if (!ok) {
