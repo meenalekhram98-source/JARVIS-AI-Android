@@ -7,7 +7,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.speech.*
 import android.speech.tts.TextToSpeech
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.util.Base64
+import java.io.ByteArrayOutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -124,6 +127,10 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
     val scope = rememberCoroutineScope(); val listState = rememberLazyListState()
     var ghToken by remember { mutableStateOf(prefs.getString("gh_token", "") ?: "") }
     var isSelfCodeMode by remember { mutableStateOf(false) }
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    val imagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) selectedImageUri = uri
+    }
     var isShutdown by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_on", true)) }
@@ -184,10 +191,50 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
         VoiceWave(isLoading)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             IconButton(enabled = !isShutdown, onClick = { pickImg.launch("image/*") }, modifier = Modifier.size(40.dp)) { Text("⊞", color = cyan, fontSize = 21.sp) }
-            OutlinedTextField(enabled = !isShutdown, value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
+            if (selectedImageUri != null) {
+                        Surface(color = cyan.copy(alpha = 0.15f), shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(end = 4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                Text("🖼️", fontSize = 14.sp)
+                                Spacer(Modifier.width(4.dp))
+                                Text("✕", color = cyan, fontSize = 13.sp, modifier = Modifier.clickable { selectedImageUri = null })
+                            }
+                        }
+                    }
+                    IconButton(enabled = !isShutdown && !isSelfCodeMode, onClick = { imagePickerLauncher.launch("image/*") }, modifier = Modifier.size(38.dp)) {
+                        Text("+", color = cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedTextField(enabled = !isShutdown, value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
             IconButton(enabled = !isShutdown, onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎙", color = cyan, fontSize = 18.sp) }
             Button(enabled = !isShutdown, onClick = {
-                val prompt = input.trim(); if (prompt.isEmpty() || isLoading) return@Button
+                val prompt = input.trim()
+                    val imgUri = selectedImageUri
+                    if ((prompt.isEmpty() && imgUri == null) || isLoading) return@Button
+                    if (imgUri != null) {
+                        val userQ = if (prompt.isEmpty()) "Is image ko dekho aur samjhao." else prompt
+                        input = ""
+                        selectedImageUri = null
+                        addAndSave(ChatMsg("YOU", "🖼️ $userQ", true))
+                        isLoading = true
+                        scope.launch {
+                            val reply = withContext(Dispatchers.IO) {
+                                try {
+                                    val stream = context.contentResolver.openInputStream(imgUri)
+                                    val bmp = BitmapFactory.decodeStream(stream)
+                                    stream?.close()
+                                    val scale = minOf(1024f / bmp.width, 1024f / bmp.height, 1f)
+                                    val resized = Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
+                                    val baos = ByteArrayOutputStream()
+                                    resized.compress(Bitmap.CompressFormat.JPEG, 80, baos)
+                                    val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+                                    AiEngine.askVision("Reply strictly in Hinglish: $userQ", b64)
+                                } catch (e: Exception) { "Image padhne mein error: ${e.message}" }
+                            }
+                            isLoading = false
+                            addAndSave(ChatMsg("JARVIS", reply, false))
+                            if (voiceEnabled && !isSelfCodeMode) onSpeak(reply)
+                        }
+                        return@Button
+                    }
                 input = ""; addAndSave(ChatMsg("YOU", prompt, true)); isLoading = true
                 scope.launch {
                         val reply = withContext(Dispatchers.IO) { if (isSelfCodeMode) { if (prompt.equals("undo", true)) JarvisBrain.undoLastBuild(context, AiEngine.client, ghToken, "meenalekhram98-source/JARVIS-AI-Android") else if (prompt.startsWith("agent:", true)) JarvisBrain.runAutonomousGoal(context, AiEngine.client, ghToken, prompt.drop(6).trim()) { } else executeSelfHeal(prompt, ghToken) } else { handleDeviceCommand(context, prompt) ?: JarvisBrain.thinkLikeHuman(context, AiEngine.client, "", "Reply strictly in Hinglish: " + prompt, chatMsgs.takeLast(6).joinToString("\n") { "${it.sender}: ${it.text}" }) } }

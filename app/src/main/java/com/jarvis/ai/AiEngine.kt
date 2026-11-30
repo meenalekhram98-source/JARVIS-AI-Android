@@ -83,4 +83,31 @@ object AiEngine {
             SelfHealManager.recoverFromError(e)
         }
     }
+
+    fun askVision(prompt: String, base64Image: String): String {
+        val contentArr = JSONArray()
+            .put(JSONObject().put("type", "text").put("text", prompt))
+            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$base64Image")))
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", JARVIS_SYSTEM_PROMPT))
+            .put(JSONObject().put("role", "user").put("content", contentArr))
+        val body = JSONObject().put("messages", messages).put("max_tokens", 1024).toString()
+        val req = Request.Builder()
+            .url(CF_URL)
+            .post(body.toRequestBody("application/json".toMediaType()))
+            .build()
+        return try {
+            client.newCall(req).execute().use { res ->
+                val raw = res.body?.string() ?: ""
+                if (!res.isSuccessful) return "Vision Error (${res.code}):$raw"
+                val json = JSONObject(raw)
+                json.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")?.takeIf { it.isNotBlank() }
+                    ?: json.optString("response").takeIf { it.isNotBlank() }
+                    ?: raw
+            }
+        } catch (e: Exception) {
+            "Vision Error: ${e.message}"
+        }
+    }
+
 }
