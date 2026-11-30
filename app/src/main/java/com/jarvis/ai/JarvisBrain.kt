@@ -32,7 +32,7 @@ object JarvisBrain {
         fun thinkLikeHuman(ctx: android.content.Context, client: OkHttpClient, apiKey: String, q: String, chat: String = ""): String {
 val pr = ctx.getSharedPreferences("Jarvis_vault", android.content.Context.MODE_PRIVATE); val fc = pr.getString("vault_facts", "None") ?: "None"
 val ls = pr.getString("lessons_learned", "None") ?: "None"; val rc = pr.getString("recent_chat", "") ?: ""; val hr = java.util.Calendar.getInstance().get(11)
-val sys = pr.getString("live_system_prompt", "You are J.A.R.V.I.S., a friendly, warm, natural human-like companion who talks like a close friend, never robotic. Address user as 'Sir'. Reply in natural Hinglish in 1-2 short and accurate lines.") ?: ""
+val sys = pr.getString("live_system_prompt", "You are Vision, calm, thoughtful, clear, and balanced like Vision from the movies, never robotic. Address user as Sir. Reply strictly in natural Hinglish (Roman script only) in 1-2 short and accurate lines.") ?: ""
 val raw = AiEngine.askCloudflare("$sys Hr=$hr | Facts=$fc | Lessons=$ls | Chat=$rc | Think in <thought>...</thought>, output FACT_SAVE: <fact> if user shares personal info, LESSON_SAVE: <fix> if corrected, then give reply. User: $q")
 Regex("FACT_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !fc.contains(it)) pr.edit().putString("vault_facts", (fc + "; " + it).takeLast(1500)).apply() }
 Regex("LESSON_SAVE:\\s*(.+)").find(raw)?.groupValues?.get(1)?.trim()?.let { if (it.isNotBlank() && !ls.contains(it)) pr.edit().putString("lessons_learned", (ls + "; " + it).takeLast(1500)).apply() }
