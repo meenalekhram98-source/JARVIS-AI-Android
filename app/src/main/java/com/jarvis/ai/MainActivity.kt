@@ -218,7 +218,10 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
             Pair(String(Base64.decode(json.getString("content"), Base64.DEFAULT)), json.getString("sha"))
                         }
                 fun extractPatch(rawText: String): Pair<String, String> {
-                    val cleaned = rawText.replace("```kotlin", "").replace("```Kotlin", "").replace("```", "").trim()
+                    val cleaned = rawText.replace(Regex("```[a-zA-Z]*"), "").replace("```", "").trim()
+        val rx = Regex("(?s)(?:\\*\\*|###)?\\s*SEARCH:?\\s*\n(.*?)\n(?:\\*\\*|###)?\\s*REPLACE:?\\s*\n(.*)")
+        val m = rx.find(cleaned)
+        if (m != null) return Pair(m.groupValues[1].trim(), m.groupValues[2].trim())
                     val s = cleaned.substringAfter("SEARCH:", "").substringBefore("REPLACE:", "").trim()
                     val r = cleaned.substringAfter("REPLACE:", "").trim()
                     return Pair(s, r)
