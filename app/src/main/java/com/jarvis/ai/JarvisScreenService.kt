@@ -148,12 +148,22 @@ class JarvisScreenService : AccessibilityService() {
 
         serviceScope.launch {
             val reply = withContext(Dispatchers.IO) {
-                JarvisBrain.thinkLikeHuman(
-                    this@JarvisScreenService,
-                    AiEngine.client,
-                    "",
-                    "User ki mobile screen par abhi yeh content dikh raha hai. Ise samajh kar 2-3 chhoti aur saaf Hinglish lines mein batao ki screen par kya chal raha hai aur kya zaroori hai:\n$screenContent"
-                )
+                try {
+                    val msgs = org.json.JSONArray()
+                        .put(org.json.JSONObject().put("role", "system").put("content", AiEngine.JARVIS_SYSTEM_PROMPT))
+                        .put(org.json.JSONObject().put("role", "user").put("content", "Reply strictly in Hinglish in 2-3 short clear lines. User ki mobile screen par abhi yeh dikh raha hai, samjhao kya chal raha hai:\n$screenContent"))
+                    val body = org.json.JSONObject().put("messages", msgs).put("max_tokens", 300).toString()
+                    val req = okhttp3.Request.Builder().url(AiEngine.CF_URL).post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json"), body)).build()
+                    AiEngine.client.newCall(req).execute().use { res ->
+                        val raw = res.body()?.string() ?: ""
+                        val j = org.json.JSONObject(raw)
+                        j.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")?.takeIf { it.isNotBlank() }
+                            ?: j.optString("response").takeIf { it.isNotBlank() }
+                            ?: "Screen padh li hai, par AI se saaf jawab nahi mila."
+                    }
+                } catch (e: Exception) {
+                    "Screen read error: ${e.message}"
+                }
             }
             isAnalyzing = false
             showCard(reply)

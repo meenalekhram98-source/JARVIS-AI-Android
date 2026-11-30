@@ -4,5 +4,5 @@
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canRetrieveWindowContent="true"
-    android:description="JARVIS Live Screen Reader"
+    android:description="@string/screen_service_desc"
     android:notificationTimeout="150" />
