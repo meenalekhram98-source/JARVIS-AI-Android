@@ -200,9 +200,9 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                             }
                         }
                     }
-                    IconButton(enabled = !isShutdown && !isSelfCodeMode, onClick = { imagePickerLauncher.launch("image/*") }, modifier = Modifier.size(38.dp)) {
-                        Text("+", color = cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    }
+                    IconButton(enabled = !isShutdown, onClick = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, modifier = Modifier.size(38.dp)) {
+                            Text("👁️", color = cyan, fontSize = 18.sp)
+                        }
                     OutlinedTextField(enabled = !isShutdown, value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), placeholder = { Text(if (isSelfCodeMode) "Code update..." else "JARVIS se poochhein...", color = Color.Gray, fontSize = 12.sp) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = cyan, unfocusedBorderColor = cyan.copy(0.4f)), singleLine = true)
             IconButton(enabled = !isShutdown, onClick = { onStartListening { spoken -> input = spoken } }, modifier = Modifier.size(40.dp)) { Text("🎙", color = cyan, fontSize = 18.sp) }
             Button(enabled = !isShutdown, onClick = {
@@ -249,7 +249,6 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                     Text("Quantum Neural Core: Active", color = Color(0xFF00FF88), fontSize = 12.sp)
                     OutlinedTextField(value = ghToken, onValueChange = { ghToken = it }, label = { Text("GitHub PAT", color = Color.Gray) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
                     TextButton(onClick = { messages.clear(); saveMsgs(prefs, messages, if (isSelfCodeMode) "self_code_msgs" else "ai_brain_msgs"); showSettings = false }) { Text("Clear Chat Memory", color = Color(0xFFFF1744)) }
-                            TextButton(onClick = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); showSettings = false }) { Text("Enable Live Screen Bubble (👁️)", color = cyan) }
                 }
             }, confirmButton = { Button(onClick = { prefs.edit().putString("gh_token", ghToken.trim()).apply(); showSettings = false }, colors = ButtonDefaults.buttonColors(containerColor = cyan)) { Text("Save", color = Color.Black) } })
         }
