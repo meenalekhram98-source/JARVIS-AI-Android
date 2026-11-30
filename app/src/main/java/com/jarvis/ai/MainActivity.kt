@@ -217,13 +217,30 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
                                         val json = JSONObject(res.body?.string() ?: "")
             Pair(String(Base64.decode(json.getString("content"), Base64.DEFAULT)), json.getString("sha"))
                         }
-                                val aiPrompt = "Modify $targetFile for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
+                fun extractPatch(rawText: String): Pair<String, String> {
+                    val cleaned = rawText.replace("```kotlin", "").replace("```Kotlin", "").replace("```", "").trim()
+                    val s = cleaned.substringAfter("SEARCH:", "").substringBefore("REPLACE:", "").trim()
+                    val r = cleaned.substringAfter("REPLACE:", "").trim()
+                    return Pair(s, r)
+                }
+
+                val aiPrompt = "Modify $targetFile for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
                 val patchText = AiEngine.askCloudflare(aiPrompt)
-        val searchPart = patchText.substringAfter("SEARCH:", "").substringBefore("REPLACE:", "").trim()
-                val replacePart = patchText.substringAfter("REPLACE:", "").trim()
-        if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila"
-                val (ok, resultOrMsg) = SelfHealManager.applySafePatch(currentCode, searchPart, replacePart)
-        if (!ok) return resultOrMsg
+                var (searchPart, replacePart) = extractPatch(patchText)
+                if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila"
+
+                var (ok, resultOrMsg) = SelfHealManager.applySafePatch(currentCode, searchPart, replacePart)
+                if (!ok) {
+                    val retryPrompt = "Previous SEARCH block did not match exact source. Modify $targetFile for: \"$instruction\". Reply ONLY with raw SEARCH: and REPLACE: using exact verbatim lines from Code, no markdown.\n\nCode:\n$currentCode"
+                    val retryText = AiEngine.askCloudflare(retryPrompt)
+                    val (retrySearch, retryReplace) = extractPatch(retryText)
+                    if (retrySearch.isNotEmpty() && retryReplace.isNotEmpty()) {
+                        val retryRes = SelfHealManager.applySafePatch(currentCode, retrySearch, retryReplace)
+                        ok = retryRes.first
+                        resultOrMsg = retryRes.second
+                    }
+                }
+                if (!ok) return SelfHealManager.recoverFromResponse("$resultOrMsg — कृपया फ़ाइल की सटीक 2–4 लाइनें दें।")
                 val putBody = JSONObject().put("message", "JARVIS Self-Code: ${instruction.take(40)}").put("content", Base64.encodeToString(resultOrMsg.toByteArray(), Base64.NO_WRAP)).put("sha", sha).toString()
                         val putReq = Request.Builder().url(repoUrl).header("Authorization", "Bearer $ghToken").header("User-Agent", "JARVIS-Android").put(putBody.toRequestBody("application/json".toMediaType())).build()
                                 AiEngine.client.newCall(putReq).execute().use { res ->
