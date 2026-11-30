@@ -210,7 +210,14 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
 fun executeSelfHeal(instruction: String, ghToken: String): String {
     if (ghToken.isBlank()) return "❌ Pehle ⚙️ Settings mein GitHub PAT Token save karein."
     return try {
-                val targetFile = if (instruction.contains("brain", true) || instruction.contains("sir", true) || instruction.contains("language", true) || instruction.contains("hinglish", true) || instruction.contains("prompt", true)) "JarvisBrain.kt" else "MainActivity.kt"; val repoUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/contents/app/src/main/java/com/jarvis/ai/$targetFile"
+                val targetFile = when {
+            instruction.contains("JarvisActions", true) || instruction.contains("call", true) || instruction.contains("dial", true) || instruction.contains("action", true) -> "JarvisActions.kt"
+            instruction.contains("AiEngine", true) || instruction.contains("cloudflare", true) || instruction.contains("model", true) -> "AiEngine.kt"
+            instruction.contains("SelfHealManager", true) -> "SelfHealManager.kt"
+            instruction.contains("MainActivity", true) -> "MainActivity.kt"
+            instruction.contains("brain", true) || instruction.contains("sir", true) || instruction.contains("language", true) || instruction.contains("hinglish", true) || instruction.contains("prompt", true) || instruction.contains("memory", true) -> "JarvisBrain.kt"
+            else -> "MainActivity.kt"
+        }; val repoUrl = "https://api.github.com/repos/meenalekhram98-source/JARVIS-AI-Android/contents/app/src/main/java/com/jarvis/ai/$targetFile"
                 val getReq = Request.Builder().url(repoUrl).header("Authorization", "Bearer $ghToken").header("User-Agent", "JARVIS-Android").build()
                         val (currentCode, sha) = AiEngine.client.newCall(getReq).execute().use { res ->
             if (!res.isSuccessful) return "❌ GitHub Read Error ${res.code}"
