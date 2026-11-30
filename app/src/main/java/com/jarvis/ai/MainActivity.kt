@@ -225,14 +225,14 @@ fun executeSelfHeal(instruction: String, ghToken: String): String {
                 }
 
                 val aiPrompt = "Modify $targetFile for: \"$instruction\". Reply ONLY with:\nSEARCH:\n<exact existing lines>\nREPLACE:\n<updated lines>\n\nCode:\n$currentCode"
-                val patchText = AiEngine.askCloudflare(aiPrompt)
+                val patchText = AiEngine.askCoder(aiPrompt)
                 var (searchPart, replacePart) = extractPatch(patchText)
                 if (searchPart.isEmpty() || replacePart.isEmpty()) return "⚠️ Valid patch nahi mila"
 
                 var (ok, resultOrMsg) = SelfHealManager.applySafePatch(currentCode, searchPart, replacePart)
                 if (!ok) {
                     val retryPrompt = "Previous SEARCH block did not match exact source. Modify $targetFile for: \"$instruction\". Reply ONLY with raw SEARCH: and REPLACE: using exact verbatim lines from Code, no markdown.\n\nCode:\n$currentCode"
-                    val retryText = AiEngine.askCloudflare(retryPrompt)
+                    val retryText = AiEngine.askCoder(retryPrompt)
                     val (retrySearch, retryReplace) = extractPatch(retryText)
                     if (retrySearch.isNotEmpty() && retryReplace.isNotEmpty()) {
                         val retryRes = SelfHealManager.applySafePatch(currentCode, retrySearch, retryReplace)

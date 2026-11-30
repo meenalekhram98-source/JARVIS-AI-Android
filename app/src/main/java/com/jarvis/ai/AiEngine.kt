@@ -27,6 +27,30 @@ object AiEngine {
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    
+    fun askCoder(prompt: String): String {
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", "You are an expert Kotlin Android code editor. Output ONLY the exact requested patch format without any conversational text or explanations."))
+            .put(JSONObject().put("role", "user").put("content", prompt))
+        val body = JSONObject().put("messages", messages).toString()
+        val req = Request.Builder()
+            .url(CF_URL)
+            .post(body.toRequestBody("application/json".toMediaType()))
+            .build()
+        return try {
+            client.newCall(req).execute().use { res ->
+                val raw = res.body?.string() ?: ""
+                if (!res.isSuccessful) return "CF Error ${res.code}:$raw"
+                val json = JSONObject(raw)
+                json.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")?.takeIf { it.isNotBlank() }
+                    ?: json.optString("response").takeIf { it.isNotBlank() }
+                    ?: raw
+            }
+        } catch (e: Exception) {
+            "Coder Error: ${e.message}"
+        }
+    }
+
     fun askCloudflare(prompt: String): String {
         val messages = JSONArray()
             .put(JSONObject().put("role", "system").put("content", JARVIS_SYSTEM_PROMPT))
