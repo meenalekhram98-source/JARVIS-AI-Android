@@ -249,6 +249,7 @@ fun JarvisHudScreen(onSpeak: (String) -> Unit, onStartListening: ((String) -> Un
                     Text("Quantum Neural Core: Active", color = Color(0xFF00FF88), fontSize = 12.sp)
                     OutlinedTextField(value = ghToken, onValueChange = { ghToken = it }, label = { Text("GitHub PAT", color = Color.Gray) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
                     TextButton(onClick = { messages.clear(); saveMsgs(prefs, messages, if (isSelfCodeMode) "self_code_msgs" else "ai_brain_msgs"); showSettings = false }) { Text("Clear Chat Memory", color = Color(0xFFFF1744)) }
+                            TextButton(onClick = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); showSettings = false }) { Text("Enable Live Screen Bubble (👁️)", color = cyan) }
                 }
             }, confirmButton = { Button(onClick = { prefs.edit().putString("gh_token", ghToken.trim()).apply(); showSettings = false }, colors = ButtonDefaults.buttonColors(containerColor = cyan)) { Text("Save", color = Color.Black) } })
         }
